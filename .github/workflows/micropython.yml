@@ -147,6 +147,16 @@ jobs:
       working-directory: micropython/lib/micropython-lib
       run: git apply "${{env.FIRMWARE_DIR}}/sdcard_read_speed.patch"
 
+    - name: "HACK: BTstack Classic Enable Patch"
+      shell: bash
+      working-directory: micropython
+      run: git apply "${{env.FIRMWARE_DIR}}/btstack_classic.patch"
+
+    - name: "HACK: BTstack Fixes Patch"
+      shell: bash
+      working-directory: micropython/lib/btstack
+      run: git apply "${{env.FIRMWARE_DIR}}/btstack_fixes.patch"
+
     - name: Install Arm GNU Toolchain (arm-none-eabi-gcc)
       uses: carlosperate/arm-none-eabi-gcc-action@v1
       with:
