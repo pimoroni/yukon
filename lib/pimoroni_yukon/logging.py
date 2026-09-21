@@ -2,6 +2,11 @@
 #
 # SPDX-License-Identifier: MIT
 
+# Log output for the library, printed when the message's level is at or below `level`.
+#
+# These functions take a finished message, so it is built even when nothing prints. Check `level`
+# before formatting a message from values, and print it directly as the rest of the library does.
+
 LOG_NONE = 0
 LOG_WARN = 1
 LOG_INFO = 2
