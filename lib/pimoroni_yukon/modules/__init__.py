@@ -15,6 +15,7 @@ KNOWN_MODULES = (
     ("DualOutputModule",      "dual_output",       signatures.DUAL_OUTPUT),
     ("LEDStripModule",        "led_strip",         signatures.LED_STRIP),
     ("MechKeyModule",         "mech_key",          signatures.MECH_KEY),
+    ("PotModule",             "potentiometer",     signatures.POTENTIOMETER),
     ("ProtoPotModule",        "proto",             signatures.PROTO_POT),
     ("QuadServoDirectModule", "quad_servo_direct", signatures.QUAD_SERVO_DIRECT),
     ("QuadServoRegModule",    "quad_servo_reg",    signatures.QUAD_SERVO_REG),

@@ -308,9 +308,9 @@ Here is the current address list for Yukon modules produced by Pimoroni.
         <tr style="background-color:rgba(162, 196, 201, 0.25);">
             <td>FLOAT</td><td>HIGH</td><td>1</td><td>1</td><td>0</td><td>Proto Potentiometer</td><td>Between Min and Max</td>
         </tr>
-        <!-- Vacant -->
-        <tr style="border-top: 1.5px dotted;">
-            <td>HIGH</td><td>LOW</td><td>1</td><td>1</td><td>0</td><td></td><td></td>
+        <!-- Potentiometer + RGB -->
+        <tr style="border-top: 1.5px dotted; background-color:rgba(217, 210, 233, 0.25);">
+            <td>HIGH</td><td>LOW</td><td>1</td><td>1</td><td>0</td><td>Potentiometer + RGB</td><td></td>
         </tr>
         <!-- Reserved -->
         <tr style="background-color:rgba(128, 128, 128, 0.25);">>

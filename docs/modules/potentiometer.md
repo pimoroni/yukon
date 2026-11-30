@@ -1,0 +1,107 @@
+# Potentiometer + RGB Module - Library Reference <!-- omit in toc -->
+
+This is the library reference for the [Potentiometer + RGB Module for Yukon](https://pimoroni.com/yukon).
+
+- [Getting Started](#getting-started)
+- [Initialising the Module](#initialising-the-module)
+- [Using the Module](#using-the-module)
+  - [Reading the Potentiometer](#reading-the-potentiometer)
+  - [Setting the LED](#setting-the-led)
+- [Reference](#reference)
+  - [Constants](#constants)
+  - [Functions](#functions)
+
+
+## Getting Started
+
+To start using a Potentiometer + RGB Module, you first need to import the class from `pimoroni_yukon.modules`.
+
+```python
+from pimoroni_yukon.modules import PotModule
+```
+
+Then create an instance of `PotModule`.
+
+```python
+module = PotModule()
+```
+
+
+## Initialising the Module
+
+As with all Yukon modules, `PotModule` must be initialised before it can be used. This is achieved by first registering the module with the `Yukon` class, with the slot it is attached to.
+
+```python
+from pimoroni_yukon import SLOT1 as SLOT
+
+# Import and set up Yukon and PotModule instances
+
+yukon.register_with_slot(module, SLOT)
+```
+
+Then `Yukon` can verify and initialise its modules.
+
+```python
+yukon.verify_and_initialise()
+```
+
+This checks each slot on the board to see if the modules expected by your program are physically attached to the board. Only if they match will the `PotModule` be initialised, giving it access to the GPIO of the slot it is attached to.
+
+The potentiometer and its LED are powered from Yukon's 3.3V supply, so the module can be used without enabling the main output.
+
+
+## Using the Module
+
+### Reading the Potentiometer
+
+The position of the potentiometer can be read by calling `.read()`, which returns a value from `0.0` at one end of its travel to `1.0` at the other. To smooth out noise, the number of readings to average can be given, such as `.read(samples=10)`.
+
+Here is an example that prints the position of the potentiometer.
+
+```python
+while True:
+    print(f"Position = {module.read()}")
+    time.sleep(0.1)
+```
+
+
+### Setting the LED
+
+The module has an RGB LED. Its colour can be set by calling `.set_rgb(r, g, b)`, with each component from `0` to `255`, or by calling `.set_hsv(h, s, v)`, with each component from `0.0` to `1.0`.
+
+```python
+module.set_rgb(255, 0, 0)       # Red
+module.set_hsv(0.33, 1.0, 0.5)  # Green, at half brightness
+```
+
+The LED is turned off when the module is reset, such as when `yukon.reset()` is called at the end of a program.
+
+:information_source: **The LED is driven by hardware PWM. Slots 1 and 5 share the same PWM channels, as do Slots 2 and 6, so two RGB modules in either pair would show the same colour.**
+
+
+## Reference
+
+### Constants
+
+```python
+NAME = "Potentiometer + RGB"
+```
+
+
+### Functions
+
+```python
+# Address Checking
+@classmethod
+is_module(adc1_level: int, adc2_level: int, slow1: bool, slow2: bool, slow3: bool) -> bool
+
+# Initialisation
+PotModule()
+initialise(slot: SLOT, adc1_func: Callable, adc2_func: Callable) -> None
+reset() -> None
+
+# Access
+read(samples: int=1) -> float
+set_rgb(r: int, g: int, b: int) -> None
+set_hsv(h: float, s: float, v: float) -> None
+```
