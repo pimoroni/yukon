@@ -1,6 +1,7 @@
 # cmake file for Pimoroni Yukon
 set(MICROPY_BOARD "PIMORONI_YUKON")
 set(PICO_BOARD "pimoroni_yukon")
+set(PICO_PLATFORM "rp2040")
 
 # Allow Pico SDK to locate "pimoroni_yukon.h" in this directory.
 list(APPEND PICO_BOARD_HEADER_DIRS "${CMAKE_CURRENT_LIST_DIR}")
