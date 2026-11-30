@@ -241,9 +241,9 @@ Here is the current address list for Yukon modules produced by Pimoroni.
         <tr style="border-top: 1.5px dotted;">
             <td>HIGH</td><td>LOW</td><td>1</td><td>0</td><td>0</td><td></td><td></td>
         </tr>
-        <!-- Reserved -->
-        <tr style="background-color:rgba(128, 128, 128, 0.25);">
-            <td>HIGH</td><td>FLOAT</td><td>1</td><td>0</td><td>0</td><td>Reserved</td><td></td>
+        <!-- Mechanical Key -->
+        <tr style="background-color:rgba(252, 229, 205, 0.25);">
+            <td>HIGH</td><td>FLOAT</td><td>1</td><td>0</td><td>0</td><td>Mechanical Key</td><td></td>
         </tr>
         <!-- Serial Bus Servo -->
         <tr style="background-color:rgba(244, 204, 204, 0.25);">
