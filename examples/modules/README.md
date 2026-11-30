@@ -11,6 +11,7 @@ These are the micropython examples for the module of [Pimoroni Yukon](https://pi
 * [Dual Switched Output Module](dual_output)
 * [LED Strip Module](led_strip)
 * [Mechanical Key + RGB Module](mech_key)
+* [Potentiometer + RGB Module](potentiometer)
 * [Quad Servo Modules](quad_servo)
 * [Serial Servo Module](serial_servo)
 * [Proto Module](proto)
