@@ -21,6 +21,7 @@ class QuadServoRegModule(YukonModule):
     TEMPERATURE_THRESHOLD = 80.0
 
     SIGNATURE = signatures.QUAD_SERVO_REG
+    PWM_FAST_PINS = (1, 2, 3, 4)
 
     def __init__(self, init_servos=True, halt_on_not_pgood=False):
         super().__init__()
@@ -28,6 +29,9 @@ class QuadServoRegModule(YukonModule):
         self.halt_on_not_pgood = halt_on_not_pgood
 
         self.__last_pgood = False
+
+    def peripherals(self, slot):
+        return super().peripherals(slot) if self.__init_servos else set()
 
     def initialise(self, slot, adc1_func, adc2_func):
         # Store the pwm pins

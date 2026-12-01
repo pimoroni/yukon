@@ -12,6 +12,7 @@ class MechKeyModule(YukonModule):
     NAME = "Mechanical Key + RGB"
 
     SIGNATURE = signatures.MECH_KEY
+    PWM_FAST_PINS = (1, 2, 3)
 
     def __init__(self):
         super().__init__()

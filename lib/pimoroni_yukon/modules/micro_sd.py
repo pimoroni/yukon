@@ -25,11 +25,18 @@ class MicroSDModule(YukonModule):
 
         self.__sdcard_class = SDCard
 
+    # The SPI bus a slot's fast pins reach, SPI0 for Slots 1, 2, 5 and 6, and SPI1 for Slots 3 and 4
+    @staticmethod
+    def __spi_id(slot):
+        return (((slot.ID - 1) * 4) // 8) % 2
+
+    def peripherals(self, slot):
+        return super().peripherals(slot) | {("SPI", self.__spi_id(slot))}
+
     def initialise(self, slot, adc1_func, adc2_func):
         try:
             # Create the SPI object
-            spi_id = (((slot.ID - 1) * 4) // 8) % 2
-            self.__spi = SPI(spi_id, sck=slot.FAST3, mosi=slot.FAST4, miso=slot.FAST1)
+            self.__spi = SPI(self.__spi_id(slot), sck=slot.FAST3, mosi=slot.FAST4, miso=slot.FAST1)
 
         except ValueError as e:
             raise type(e)("SPI peripheral already in use. Check that a module in another slot does not share the same SPI peripheral") from None

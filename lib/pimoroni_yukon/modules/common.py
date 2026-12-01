@@ -14,6 +14,7 @@ from pimoroni_yukon.modules.signatures import matches
 class YukonModule:
     NAME = "Unknown"
     SIGNATURE = None        # The reading that identifies this module, from signatures.py
+    PWM_FAST_PINS = ()      # The fast pins, numbered 1 to 4, that the module drives with hardware PWM
 
     # | ADC1  | ADC2  | SLOW1 | SLOW2 | SLOW3 | Module               | Condition (if any)          |
     # |-------|-------|-------|-------|-------|----------------------|-----------------------------|
@@ -44,6 +45,13 @@ class YukonModule:
 
         # Put any objects created during initialisation into a known state
         self.reset()
+
+    def peripherals(self, slot):
+        claims = set()
+        for fast in self.PWM_FAST_PINS:
+            gpio = (slot.ID - 1) * 4 + fast - 1     # Each slot's fast pins run on from the last slot's
+            claims.add(("PWM slice", (gpio >> 1) & 7))
+        return claims
 
     def is_initialised(self):
         return self.slot is not None
