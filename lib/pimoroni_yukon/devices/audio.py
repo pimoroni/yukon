@@ -308,7 +308,7 @@ class WavPlayer:
         if self.__audio_out is not None:
             self.__audio_out.deinit()   # Deinit any active I2S comms
 
-        self.__state == WavPlayer.NONE  # Return to the none state
+        self.__state = WavPlayer.NONE   # Return to the none state
 
     def __i2s_callback(self, arg):
         # PLAY
