@@ -83,7 +83,7 @@ Files on a card are read more slowly than those on Yukon itself, at around 250KB
 
 ### Using More Than One Module
 
-The module talks to its card over one of RP2040's two SPI buses, chosen by the slot it is in. Slots 1, 2, 5 and 6 share the first bus, and Slots 3 and 4 share the second. Two Micro SD Card Modules on the same bus cannot be used together, so a pair should be split across them, such as one in Slot 1 and one in Slot 3.
+The module talks to its card over one of RP2040's two SPI buses, chosen by the slot it is in. Slots 1, 2, 5 and 6 share the first bus, and Slots 3 and 4 share the second. Two Micro SD Card Modules on the same bus cannot be used together, and `verify_and_initialise()` will raise an error if they are registered that way, so a pair should be split across them, such as one in Slot 1 and one in Slot 3.
 
 
 ## Reference

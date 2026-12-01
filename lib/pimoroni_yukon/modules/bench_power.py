@@ -25,6 +25,7 @@ class BenchPowerModule(YukonModule):
     TEMPERATURE_THRESHOLD = 80.0
 
     SIGNATURE = signatures.BENCH_POWER
+    PWM_FAST_PINS = (2,)
 
     def __init__(self, halt_on_not_pgood=False):
         super().__init__()

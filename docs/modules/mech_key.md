@@ -81,7 +81,7 @@ module.set_hsv(0.33, 1.0, 0.5)  # Green, at half brightness
 
 The LED is turned off when the module is reset, such as when `yukon.reset()` is called at the end of a program.
 
-:information_source: **The LED is driven by hardware PWM. Slots 1 and 5 share the same PWM channels, as do Slots 2 and 6, so two RGB modules in either pair would show the same colour.**
+:information_source: **The LED is driven by hardware PWM. Slots 1 and 5 share the same PWM hardware, as do Slots 2 and 6, so Yukon will not set up this module in one of those slots if a module using PWM is registered in the other.**
 
 
 ## Reference

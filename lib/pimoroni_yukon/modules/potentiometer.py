@@ -12,6 +12,7 @@ class PotModule(YukonModule):
     NAME = "Potentiometer + RGB"
 
     SIGNATURE = signatures.POTENTIOMETER
+    PWM_FAST_PINS = (1, 2, 3)
 
     def __init__(self):
         super().__init__()

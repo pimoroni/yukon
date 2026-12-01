@@ -93,6 +93,14 @@ def led_off(self):
     self.__led.value(False)
 ```
 
+If the module drives any of its fast pins with hardware PWM, such as through `machine.PWM`, `Servo` or `Motor`, list them by number in a `PWM_FAST_PINS` constant. Yukon then checks that no module registered in another slot needs the same PWM hardware. For an LED dimmed with PWM on FAST2, that would be:
+
+```python
+PWM_FAST_PINS = (2,)
+```
+
+A module using another shared peripheral, such as a UART or SPI bus, can report it by extending `.peripherals()`, returning a set of `(name, number)` pairs that includes those of `super().peripherals(slot)`.
+
 ## Adding Monitoring
 
 If the custom module has any sensors onboard that should be monitored along with Yukon's internal sensors, `.monitor()`, `.get_readings()`, `process_readings()` and `.clear_readings()` should be implemented.

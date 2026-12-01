@@ -14,6 +14,8 @@ This is the library reference for the parent class of all Yukon modules.
 
 ```python
 NAME = "Unknown"
+SIGNATURE = None
+PWM_FAST_PINS = ()
 ```
 
 ### Variables
@@ -28,6 +30,9 @@ slot: SLOT
 # Address Checking
 @classmethod
 is_module(adc1_level: int, adc2_level: int, slow1: bool, slow2: bool, slow3: bool) -> bool  # Matches SIGNATURE, or reports the slot occupied when there is none
+
+# Peripheral Checking
+peripherals(slot: SLOT) -> set[tuple[str, int]]   # Extend in child Module class if it uses a peripheral other than PWM
 
 # Initialisation
 YukonModule()
