@@ -16,7 +16,7 @@ Hold "Boot" to exit the program (can take up to 5 seconds).
 SCAN_INTERVAL = 5.0             # The time to sleep between each network scan
 
 # Variables
-yukon = Yukon()                 # Create a new Yukon object, with a lower voltage limit set
+yukon = Yukon()                 # Create a new Yukon object
 module = RM2WirelessModule()    # Create a RM2WirelessModule object
 
 
