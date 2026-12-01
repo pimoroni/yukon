@@ -58,11 +58,12 @@ WavPlayer(id: int,
 set_root(root: string) -> None
 
 # Player Control
-play_wav(wav_file: string, loop: bool=False) -> None
+play_wav(wav_file: string, loop: bool=False, position: int=0) -> None
 play_tone(frequency: float, amplitude: float) -> None
 pause() -> None
 resume() -> None
 stop() -> None
 is_playing() -> bool
 is_paused() -> bool
+position() -> int | None
 ```
