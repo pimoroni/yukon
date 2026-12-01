@@ -405,7 +405,7 @@ read_slot_adc1(slot: SLOT, samples: int=1) -> float
 read_slot_adc2(slot: SLOT, samples: int=1) -> float
 
 # Monitoring
-assign_monitor_action(callback_function: Callable) -> None
+assign_monitor_action(callback_function: Callable | None) -> None
 monitor(under_voltage_counter: int=UNDERVOLTAGE_COUNT_LIMIT)) -> None
 monitored_sleep(seconds: float,
                 allowed: string | tuple[string] | list[string]=None,
