@@ -118,12 +118,15 @@ class WavPlayer:
     TONE_BITS_PER_SAMPLE = 16
     TONE_FULL_WAVES = 2
 
-    def __init__(self, id, sck_pin, ws_pin, sd_pin, amp_enable=None, ibuf_len=INTERNAL_BUFFER_LENGTH, root="/"):
+    # ibuf_ms grows the I2S ring to hold at least that many milliseconds of whatever plays, for a
+    # program whose refills can be held up. The ring is sized from the sound's byte rate as it starts
+    def __init__(self, id, sck_pin, ws_pin, sd_pin, amp_enable=None, ibuf_len=INTERNAL_BUFFER_LENGTH, root="/", ibuf_ms=None):
         self.__id = id
         self.__sck_pin = sck_pin
         self.__ws_pin = ws_pin
         self.__sd_pin = sd_pin
         self.__ibuf_len = ibuf_len
+        self.__ibuf_ms = ibuf_ms
         self.__enable = None
 
         # Manually tweak the tone amplitude for equal loudness of sine/square/triangle
@@ -253,6 +256,12 @@ class WavPlayer:
     def __start_i2s(self, bits=16, format=I2S.MONO, rate=44_100, state=STOP, mode=MODE_WAV):
         import gc
         gc.collect()
+        ibuf = self.__ibuf_len
+        if self.__ibuf_ms is not None:
+            # Rounded up to whole refills, and never below the fixed length
+            byte_rate = rate * bits // 8 * (1 if format == I2S.MONO else 2)
+            wanted = byte_rate * self.__ibuf_ms // 1000
+            ibuf = max(ibuf, -(-wanted // self.WAV_BUFFER_LENGTH) * self.WAV_BUFFER_LENGTH)
         self.__audio_out = I2S(
             self.__id,
             sck=self.__sck_pin,
@@ -262,12 +271,12 @@ class WavPlayer:
             bits=bits,
             format=format,
             rate=rate,
-            ibuf=self.__ibuf_len,
+            ibuf=ibuf,
         )
 
         self.__state = state
         self.__mode = mode
-        self.__flush_count = self.__ibuf_len // self.SILENCE_BUFFER_LENGTH + 1
+        self.__flush_count = ibuf // self.SILENCE_BUFFER_LENGTH + 1
         self.__audio_out.irq(self.__i2s_callback)
         self.__audio_out.write(self.__silence_samples)
 

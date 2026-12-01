@@ -136,9 +136,10 @@ class AudioAmpModule(YukonModule):
     def is_module(adc1_level, adc2_level, slow1, slow2, slow3):
         return adc1_level == ADC_FLOAT and slow1 is IO_LOW and slow2 is IO_HIGH and slow3 is IO_HIGH
 
-    def __init__(self, i2s_id):
+    def __init__(self, i2s_id, ibuf_ms=None):
         super().__init__()
         self.__i2s_id = i2s_id
+        self.__ibuf_ms = ibuf_ms
         self.player = None
 
     def initialise(self, slot, adc1_func, adc2_func):
@@ -161,7 +162,8 @@ class AudioAmpModule(YukonModule):
         self.player = WavPlayer(id=self.__i2s_id,
                                 sck_pin=self.__i2s_clk,
                                 ws_pin=self.__i2s_fs,
-                                sd_pin=self.__i2s_data)
+                                sd_pin=self.__i2s_data,
+                                ibuf_ms=self.__ibuf_ms)
 
         # Pass the slot and adc functions up to the parent now that module specific initialisation has finished
         super().initialise(slot, adc1_func, adc2_func)
