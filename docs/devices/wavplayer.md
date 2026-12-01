@@ -30,6 +30,10 @@ NONE = 4
 MODE_WAV = 0
 MODE_TONE = 1
 
+TONE_SINE = 0
+TONE_SQUARE = 1
+TONE_TRIANGLE = 2
+
 # Default buffer length
 SILENCE_BUFFER_LENGTH = 1024
 WAV_BUFFER_LENGTH = 1024
@@ -53,13 +57,14 @@ WavPlayer(id: int,
           ibuf_len: int=INTERNAL_BUFFER_LENGTH,
           root: string="/",
           ibuf_ms: int | None=None)
+deinit() -> None
 
 # Directories
 set_root(root: string) -> None
 
 # Player Control
 play_wav(wav_file: string, loop: bool=False, position: int=0) -> None
-play_tone(frequency: float, amplitude: float) -> None
+play_tone(frequency: float, amplitude: float, shape: int | list[int] | tuple[int]=TONE_SINE) -> None
 pause() -> None
 resume() -> None
 stop() -> None
