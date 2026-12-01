@@ -29,6 +29,11 @@ def __load(name):
             break
     else:
         raise AttributeError(name)
+
+    # A class added by add_known_module() has no file here, and was bound when it was added
+    if source is None:
+        return globals()[name]
+
     value = getattr(__import__(__name__ + "." + source, None, None, (name,)), name)
     globals()[name] = value
     return value
@@ -45,6 +50,33 @@ def is_known(module_type):
         if known == name:
             return module_type is __load(name)
     return False
+
+
+def add_known_module(module_type, first=False):
+    """ Let Yukon detect a module class from outside the library, by the SIGNATURE it carries.
+
+    A SIGNATURE sharing an address with a known module is refused, unless first is True, which puts
+    the class ahead of the others so it wins that address. The addition lasts until the board
+    resets, so a program makes it each time.
+    """
+    global KNOWN_MODULES
+    from pimoroni_yukon.modules.common import YukonModule
+
+    if not issubclass(module_type, YukonModule):
+        raise TypeError(f"{module_type} is not a Yukon module class")
+    if module_type.SIGNATURE is None:
+        raise ValueError(f"{module_type.__name__} has no SIGNATURE for Yukon to detect it by")
+
+    name = module_type.__name__
+    for known, _, signature in KNOWN_MODULES:
+        if known == name:
+            raise ValueError(f"a module named {name} is already known")
+        if not first and signatures.overlaps(module_type.SIGNATURE, signature):
+            raise ValueError(f"{name} shares an address with {known}. Give it a different SIGNATURE, or add it with `first=True` to have it detected instead of {known}")
+
+    globals()[name] = module_type
+    row = (name, None, module_type.SIGNATURE)
+    KNOWN_MODULES = (row,) + KNOWN_MODULES if first else KNOWN_MODULES + (row,)
 
 
 def match(adc1_level, adc2_level, slow1, slow2, slow3):

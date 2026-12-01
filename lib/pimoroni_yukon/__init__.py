@@ -311,7 +311,7 @@ class Yukon:
             raise ValueError("Cannot register YukonModule")
 
         if not modules.is_known(module_type):
-            raise ValueError(f"{module_type} is not a known module. If this is custom module, be sure to include it in the KNOWN_MODULES list.")
+            raise ValueError(f"{module_type} is not a known module. If this is a custom module, add it first with `add_known_module()` from `pimoroni_yukon.modules`.")
 
         if self.__slot_assignments[slot] is None:
             self.__slot_assignments[slot] = module
