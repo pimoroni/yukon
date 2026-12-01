@@ -375,7 +375,7 @@ reset() -> None
 change_logging(logging_level: int) -> None
 
 # Slot
-find_slots_with(module_type: type[YukonModule]) -> list[SLOT]
+find_slots_with(module_type: type[YukonModule]) -> list[int]
 register_with_slot(module: YukonModule, slot: int | SLOT) -> None
 deregister_slot(slot: int | SLOT) -> None
 detect_in_slot(slot: int | SLOT) -> type[YukonModule]

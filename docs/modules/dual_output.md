@@ -64,7 +64,7 @@ With the `DualOutputModule` powered, its switches can be enabled or disabled by 
 
 The state can also be queried by calling `.is_enabled()`. Without a parameter provided, this will return the OR of both driver's enabled states. To query a single switch, provide the index of the output as a parameter e.g. `.is_enabled(0)`.
 
-For convenience the constants `OUTPUT_1 = 0` and `OUTPUT_2 = 0` are provided.
+For convenience the constants `OUTPUT_1 = 0` and `OUTPUT_2 = 1` are provided.
 
 :information_source: **Enabling a switch does not produce an output on its own. Rather, it "unlocks" the switch to respond to commands.**
 
@@ -105,7 +105,7 @@ NAME = "Dual Switched Output"
 OUTPUT_1 = 0
 OUTPUT_2 = 1
 NUM_OUTPUTS = 2
-TEMPERATURE_THRESHOLD = 50.0
+TEMPERATURE_THRESHOLD = 70.0
 ```
 
 
