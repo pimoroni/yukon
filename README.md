@@ -122,6 +122,7 @@ To take Yukon further, the full API for the library is described in the followin
 * [Docs: Dual Switched Output Module](/docs/modules/dual_output.md)
 * [Docs: LED Strip Module](/docs/modules/led_strip.md)
 * [Docs: Mechanical Key + RGB Module](/docs/modules/mech_key.md)
+* [Docs: Micro SD Card Module](/docs/modules/micro_sd.md)
 * [Docs: Potentiometer + RGB Module](/docs/modules/potentiometer.md)
 * [Docs: Quad Servo Direct Module](/docs/modules/quad_servo_direct.md)
 * [Docs: Quad Servo Regulated Module](/docs/modules/quad_servo_reg.md)
