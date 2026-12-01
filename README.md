@@ -5,7 +5,7 @@
 This repository is home to the MicroPython build, library, and examples for Pimoroni Yukon.
 
 [![Build Status](https://img.shields.io/github/actions/workflow/status/pimoroni/yukon/micropython.yml?branch=main&label=MicroPython)](https://github.com/pimoroni/yukon/actions/workflows/micropython.yml)
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/pimoroni/yukon)](https://github.com/pimoroni/picovision/releases/latest/)
+[![GitHub release (latest by date)](https://img.shields.io/github/v/release/pimoroni/yukon)](https://github.com/pimoroni/yukon/releases/latest/)
 
 - [Introduction](#introduction)
 - [Download MicroPython](#download-micropython)
@@ -35,7 +35,7 @@ Yukon is supported by a comprehensive MicroPython library with a whopping 50 (!)
 
 ## Download MicroPython
 
-All Yukon boards come pre-flashed with MicroPython and the libraries needed to get you started. The instructions below are for if you wish to update your board to the latest firmware or restore it back back to a factory state.
+All Yukon boards come pre-flashed with MicroPython and the libraries needed to get you started. The instructions below are for if you wish to update your board to the latest firmware or restore it back to a factory state.
 
 Grab the latest release from [https://github.com/pimoroni/yukon/releases/latest](https://github.com/pimoroni/yukon/releases/latest)
 
