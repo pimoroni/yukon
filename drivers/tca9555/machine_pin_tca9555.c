@@ -34,7 +34,7 @@
 
 #include "modmachine.h"
 #include "machine_pin.h"
-#include "../../drivers/tca9555/tca9555.h"
+#include "tca9555.h"
 
 void machine_pin_ext_init(void) {
     // Read the state of each IO expander pin, as some are initialised as outputs
