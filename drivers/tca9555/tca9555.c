@@ -199,7 +199,7 @@ void tca_gpio_set_polarity(uint tca_gpio, bool polarity) {
     if (new_polarity_state != polarity_state) {
         reg_write_uint8(address, reg, new_polarity_state);
         #if TCA9555_LOCAL_MEMORY
-        tca9555_output_state[GPIO_BYTE(tca_gpio)] = new_polarity_state;
+        tca9555_polarity_state[GPIO_BYTE(tca_gpio)] = new_polarity_state;
         #endif
     }
 }
