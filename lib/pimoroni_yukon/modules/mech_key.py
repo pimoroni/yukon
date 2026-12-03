@@ -14,8 +14,12 @@ class MechKeyModule(YukonModule):
     SIGNATURE = signatures.MECH_KEY
     PWM_FAST_PINS = (1, 2, 3)
 
-    def __init__(self):
+    def __init__(self, init_rgb=True):
         super().__init__()
+        self.__init_rgb = init_rgb
+
+    def peripherals(self, slot):
+        return super().peripherals(slot) if self.__init_rgb else set()
 
     def initialise(self, slot, adc1_func, adc2_func):
 
@@ -23,19 +27,30 @@ class MechKeyModule(YukonModule):
         self.__key = slot.FAST4
         self.__key.init(Pin.IN, Pin.PULL_UP)
 
-        # Create the RGB LED object
-        self.__led = RGBLED(slot.FAST1, slot.FAST2, slot.FAST3, invert=True)
+        # Store the LED pins
+        pins = (slot.FAST1, slot.FAST2, slot.FAST3)
+
+        if self.__init_rgb:
+            # Create the RGB LED object
+            self.__led = RGBLED(*pins, invert=True)
+        else:
+            self.led_pins = pins
 
         # Pass the slot and adc functions up to the parent now that module specific initialisation has finished
         super().initialise(slot, adc1_func, adc2_func)
 
     def reset(self):
-        self.__led.set_rgb(0, 0, 0)
+        if self.__init_rgb:
+            self.__led.set_rgb(0, 0, 0)
 
     def set_rgb(self, r, g, b):
+        if not self.__init_rgb:
+            raise RuntimeError("set_rgb is only usable if init_rgb was True during initialisation")
         self.__led.set_rgb(r, g, b)
 
     def set_hsv(self, h, s, v):
+        if not self.__init_rgb:
+            raise RuntimeError("set_hsv is only usable if init_rgb was True during initialisation")
         self.__led.set_hsv(h, s, v)
 
     def is_pressed(self):

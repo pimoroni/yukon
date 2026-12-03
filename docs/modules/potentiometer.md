@@ -7,6 +7,7 @@ This is the library reference for the [Potentiometer + RGB Module for Yukon](htt
 - [Using the Module](#using-the-module)
   - [Reading the Potentiometer](#reading-the-potentiometer)
   - [Setting the LED](#setting-the-led)
+  - [Using Without the LED](#using-without-the-led)
 - [Reference](#reference)
   - [Constants](#constants)
   - [Functions](#functions)
@@ -76,7 +77,18 @@ module.set_hsv(0.33, 1.0, 0.5)  # Green, at half brightness
 
 The LED is turned off when the module is reset, such as when `yukon.reset()` is called at the end of a program.
 
-:information_source: **The LED is driven by hardware PWM. Slots 1 and 5 share the same PWM hardware, as do Slots 2 and 6, so Yukon will not set up this module in one of those slots if a module using PWM is registered in the other.**
+:information_source: **The LED is driven by hardware PWM. Slots 1 and 5 share the same PWM hardware, as do Slots 2 and 6, so Yukon will not set up this module in one of those slots if a module using PWM is registered in the other. To use more than four of these modules, see [Using Without the LED](#using-without-the-led).**
+
+
+### Using Without the LED
+
+To use the module in any slot, such as six of them at once, instruct it to *not* create its LED, by providing it with the `init_rgb=False` parameter.
+
+```python
+module = PotModule(init_rgb=False)
+```
+
+The potentiometer is read as normal, but `.set_rgb()` and `.set_hsv()` become unusable, and instead a `.led_pins` tuple of the LED's red, green and blue pins is made available. The LED stays off unless those pins are driven by your own program.
 
 
 ## Reference
@@ -96,7 +108,7 @@ NAME = "Potentiometer + RGB"
 is_module(adc1_level: int, adc2_level: int, slow1: bool, slow2: bool, slow3: bool) -> bool
 
 # Initialisation
-PotModule()
+PotModule(init_rgb: bool=True)
 initialise(slot: SLOT, adc1_func: Callable, adc2_func: Callable) -> None
 reset() -> None
 
