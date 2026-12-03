@@ -17,6 +17,8 @@
 #define TCA9555_LOCAL_MEMORY (1)
 #define TCA9555_READ_INTERNALS (1)
 
+#define PIMORONI_ENABLE_MOTOR_CLUSTER_ALIGNMENT (1)
+
 int mp_hal_is_pin_reserved(int n);
 #define MICROPY_HW_PIN_RESERVED(i) mp_hal_is_pin_reserved(i)
 

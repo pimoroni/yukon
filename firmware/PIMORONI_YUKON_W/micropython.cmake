@@ -34,6 +34,7 @@ include(plasma/micropython)
 
 # Servos & Motors
 include(pwm/micropython)
+enable_pwm_cluster()
 include(servo/micropython)
 include(encoder/micropython)
 include(motor/micropython)
