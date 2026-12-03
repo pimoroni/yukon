@@ -11,7 +11,7 @@ set(MICROPY_SOURCE_BOARD
 )
 
 set(MICROPY_TCA9555_DIR
-    ${CMAKE_CURRENT_LIST_DIR}/../drivers/tca9555/
+    ${CMAKE_CURRENT_LIST_DIR}/../../drivers/tca9555/
 )
 
 # Board specific version of the frozen manifest
