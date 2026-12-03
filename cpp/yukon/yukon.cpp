@@ -137,7 +137,7 @@ namespace pimoroni {
   YukonError Yukon::check_output_dissipated(const char* message) {
     logging::info("> Checking output voltage ...\n");
     float voltage = read_output_voltage();
-    logging::debug("Output Voltage = %g V\n", voltage);
+    logging::debug("Output Voltage = %s V\n", FloatRepr(voltage).c_str());
     if(voltage >= OUTPUT_DISSIPATE_LEVEL) {
       logging::warn("> Waiting for output voltage to dissipate ...\n");
 
@@ -146,7 +146,7 @@ namespace pimoroni {
       uint64_t first_below_time = 0;
       while(true) {
         float new_voltage = read_output_voltage();
-        logging::debug("Output Voltage = %g V\n", new_voltage);
+        logging::debug("Output Voltage = %s V\n", FloatRepr(new_voltage).c_str());
         uint64_t new_time = time_us_64();
         if(new_voltage < OUTPUT_DISSIPATE_LEVEL) {
           if(!below) {
@@ -291,7 +291,8 @@ namespace pimoroni {
     bool slow2 = tca_gpio_get_input(slot.SLOW2);
     bool slow3 = tca_gpio_get_input(slot.SLOW3);
 
-    logging::debug("ADC1 = %g, ADC2 = %g, SLOW1 = %u, SLOW2 = %u, SLOW3 = %u, ", adc1_val, adc2_val, slow1, slow2, slow3);
+    logging::debug("ADC1 = %s, ADC2 = %s, SLOW1 = %u, SLOW2 = %u, SLOW3 = %u, ",
+                   FloatRepr(adc1_val).c_str(), FloatRepr(adc2_val).c_str(), slow1, slow2, slow3);
 
     // Convert the ADC voltage to a LOW, FLOAT, or HIGH level
     ADCLevel adc1_level = adc1_val <= DETECTION_ADC_LOW ? ADC_LOW : adc1_val >= DETECTION_ADC_HIGH ? ADC_HIGH : ADC_FLOAT;
@@ -452,11 +453,13 @@ namespace pimoroni {
     logging::info("> Checking input voltage ...\n");
     float voltage_in = read_input_voltage();
     if(voltage_in > ABSOLUTE_MAX_VOLTAGE_LIMIT) {
-      return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %gV exceeds the maximum of %gV! Aborting enable output", voltage_in, ABSOLUTE_MAX_VOLTAGE_LIMIT);
+      return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %sV exceeds the maximum of %sV! Aborting enable output",
+                       FloatRepr(voltage_in).c_str(), FloatRepr(ABSOLUTE_MAX_VOLTAGE_LIMIT).c_str());
     }
 
     if(voltage_in > voltage_limit) {
-      return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %gV exceeds the user set limit of %gV! Aborting enable output", voltage_in, voltage_limit);
+      return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %sV exceeds the user set limit of %sV! Aborting enable output",
+                       FloatRepr(voltage_in).c_str(), FloatRepr(voltage_limit).c_str());
     }
 
     if(voltage_in < VOLTAGE_ZERO_LEVEL) {
@@ -464,7 +467,8 @@ namespace pimoroni {
     }
 
     if(voltage_in < VOLTAGE_LOWER_LIMIT) {
-      return set_error(YukonError::UNDER_VOLTAGE, "[Yukon] Input voltage of %gV below minimum operating level of %gV! Aborting enable output", voltage_in, VOLTAGE_LOWER_LIMIT);
+      return set_error(YukonError::UNDER_VOLTAGE, "[Yukon] Input voltage of %sV below minimum operating level of %sV! Aborting enable output",
+                       FloatRepr(voltage_in).c_str(), FloatRepr(VOLTAGE_LOWER_LIMIT).c_str());
     }
 
     uint64_t start = time_us_64();
@@ -481,9 +485,11 @@ namespace pimoroni {
       if(new_voltage > voltage_limit) {  // User limit cannot be beyond the absolute max, so this check is fine
         disable_main_output();
         if(new_voltage > ABSOLUTE_MAX_VOLTAGE_LIMIT) {
-          return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Output voltage of %gV exceeded the maximum of %gV! Turning off output", new_voltage, ABSOLUTE_MAX_VOLTAGE_LIMIT);
+          return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Output voltage of %sV exceeded the maximum of %sV! Turning off output",
+                           FloatRepr(new_voltage).c_str(), FloatRepr(ABSOLUTE_MAX_VOLTAGE_LIMIT).c_str());
         }
-        return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Output voltage of %gV exceeded the user set limit of %gV! Turning off output", new_voltage, voltage_limit);
+        return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Output voltage of %sV exceeded the user set limit of %sV! Turning off output",
+                         FloatRepr(new_voltage).c_str(), FloatRepr(voltage_limit).c_str());
       }
 
       uint64_t new_time = time_us_64();
@@ -511,13 +517,15 @@ namespace pimoroni {
     // Short Circuit
     if(new_voltage < VOLTAGE_SHORT_LEVEL) {
       disable_main_output();
-      return set_error(YukonError::FAULT, "[Yukon] Possible short circuit! Output voltage was %gV whilst the input voltage was %gV. Turning off output", new_voltage, voltage_in);
+      return set_error(YukonError::FAULT, "[Yukon] Possible short circuit! Output voltage was %sV whilst the input voltage was %sV. Turning off output",
+                       FloatRepr(new_voltage).c_str(), FloatRepr(voltage_in).c_str());
     }
 
     // Under Voltage
     if(new_voltage < VOLTAGE_LOWER_LIMIT) {
       disable_main_output();
-      return set_error(YukonError::UNDER_VOLTAGE, "[Yukon] Output voltage of %gV below minimum operating level. Turning off output", new_voltage);
+      return set_error(YukonError::UNDER_VOLTAGE, "[Yukon] Output voltage of %sV below minimum operating level. Turning off output",
+                       FloatRepr(new_voltage).c_str());
     }
 
     clear_readings();
@@ -629,9 +637,11 @@ namespace pimoroni {
     if(voltage_in > voltage_limit) {  // User limit cannot be beyond the absolute max, so this check is fine
       disable_main_output();
       if(voltage_in > ABSOLUTE_MAX_VOLTAGE_LIMIT) {
-        return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %gV exceeded the maximum of %gV! Turning off output", voltage_in, ABSOLUTE_MAX_VOLTAGE_LIMIT);
+        return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %sV exceeded the maximum of %sV! Turning off output",
+                         FloatRepr(voltage_in).c_str(), FloatRepr(ABSOLUTE_MAX_VOLTAGE_LIMIT).c_str());
       }
-      return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %gV exceeded the user set limit of %gV! Turning off output", voltage_in, voltage_limit);
+      return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %sV exceeded the user set limit of %sV! Turning off output",
+                       FloatRepr(voltage_in).c_str(), FloatRepr(voltage_limit).c_str());
     }
 
     // Under Voltage
@@ -639,7 +649,8 @@ namespace pimoroni {
       undervoltage_count++;
       if(undervoltage_count > under_voltage_counter || voltage_in < VOLTAGE_SHORT_LEVEL) {
         disable_main_output();
-        return set_error(YukonError::UNDER_VOLTAGE, "[Yukon] Input voltage of %gV below minimum operating level of %gV. Turning off output", voltage_in, VOLTAGE_LOWER_LIMIT);
+        return set_error(YukonError::UNDER_VOLTAGE, "[Yukon] Input voltage of %sV below minimum operating level of %sV. Turning off output",
+                         FloatRepr(voltage_in).c_str(), FloatRepr(VOLTAGE_LOWER_LIMIT).c_str());
       }
     }
     else {
@@ -653,7 +664,8 @@ namespace pimoroni {
       // Short Circuit
       if(voltage_out < VOLTAGE_SHORT_LEVEL && voltage_in >= VOLTAGE_LOWER_LIMIT) {
         disable_main_output();
-        return set_error(YukonError::FAULT, "[Yukon] Possible short circuit! Output voltage was %gV whilst the input voltage was %gV. Turning off output", voltage_out, voltage_in);
+        return set_error(YukonError::FAULT, "[Yukon] Possible short circuit! Output voltage was %sV whilst the input voltage was %sV. Turning off output",
+                         FloatRepr(voltage_out).c_str(), FloatRepr(voltage_in).c_str());
       }
     }
 
@@ -661,14 +673,16 @@ namespace pimoroni {
     float current = read_current();
     if(current > current_limit) {
       disable_main_output();
-      return set_error(YukonError::OVER_CURRENT, "[Yukon] Current of %gA exceeded the user set limit of %gA! Turning off output", current, current_limit);
+      return set_error(YukonError::OVER_CURRENT, "[Yukon] Current of %sA exceeded the user set limit of %sA! Turning off output",
+                       FloatRepr(current).c_str(), FloatRepr(current_limit).c_str());
     }
 
     // Over Temperature
     float temperature = read_temperature();
     if(temperature > temperature_limit) {
       disable_main_output();
-      return set_error(YukonError::OVER_TEMPERATURE, "[Yukon] Temperature of %gC exceeded the user set limit of %gC! Turning off output", temperature, temperature_limit);
+      return set_error(YukonError::OVER_TEMPERATURE, "[Yukon] Temperature of %sC exceeded the user set limit of %sC! Turning off output",
+                       FloatRepr(temperature).c_str(), FloatRepr(temperature_limit).c_str());
     }
 
     // Run some user action based on the latest readings
@@ -771,10 +785,14 @@ namespace pimoroni {
   }
 
   void Yukon::print_readings(bool include_modules) const {
-    printf("[Yukon] Vi_max = %g, Vi_min = %g, Vi_avg = %g, ", readings.voltage_in_max, readings.voltage_in_min, readings.voltage_in_avg);
-    printf("Vo_max = %g, Vo_min = %g, Vo_avg = %g, ", readings.voltage_out_max, readings.voltage_out_min, readings.voltage_out_avg);
-    printf("C_max = %g, C_min = %g, C_avg = %g, ", readings.current_max, readings.current_min, readings.current_avg);
-    printf("T_max = %g, T_min = %g, T_avg = %g, ", readings.temperature_max, readings.temperature_min, readings.temperature_avg);
+    printf("[Yukon] Vi_max = %s, Vi_min = %s, Vi_avg = %s, ", FloatRepr(readings.voltage_in_max).c_str(),
+           FloatRepr(readings.voltage_in_min).c_str(), FloatRepr(readings.voltage_in_avg).c_str());
+    printf("Vo_max = %s, Vo_min = %s, Vo_avg = %s, ", FloatRepr(readings.voltage_out_max).c_str(),
+           FloatRepr(readings.voltage_out_min).c_str(), FloatRepr(readings.voltage_out_avg).c_str());
+    printf("C_max = %s, C_min = %s, C_avg = %s, ", FloatRepr(readings.current_max).c_str(),
+           FloatRepr(readings.current_min).c_str(), FloatRepr(readings.current_avg).c_str());
+    printf("T_max = %s, T_min = %s, T_avg = %s, ", FloatRepr(readings.temperature_max).c_str(),
+           FloatRepr(readings.temperature_min).c_str(), FloatRepr(readings.temperature_avg).c_str());
 
     if(include_modules) {
       for(const YukonModule* module : slot_assignments) {
