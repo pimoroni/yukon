@@ -7,6 +7,8 @@ on:
 env:
   # The first Pico SDK release with a pimoroni_yukon board header, and the one MicroPython pins
   PICO_SDK_VERSION: 2.3.1
+  # The same pimoroni-pico as micropython.yml
+  PIMORONI_PICO_VERSION: b345211b98ce3673bb50d78780e6374745ab07ee
 
 jobs:
   build:
@@ -39,6 +41,13 @@ jobs:
         path: pico-sdk
         submodules: true
 
+    - name: Checkout Pimoroni Pico
+      uses: actions/checkout@v7
+      with:
+        repository: pimoroni/pimoroni-pico
+        ref: ${{env.PIMORONI_PICO_VERSION}}
+        path: pimoroni-pico
+
     - name: Install Arm GNU Toolchain (arm-none-eabi-gcc)
       uses: carlosperate/arm-none-eabi-gcc-action@v1
       with:
@@ -51,7 +60,7 @@ jobs:
     - name: Configure CMake
       shell: bash
       run: |
-        cmake -S yukon/cpp -B build -DCMAKE_BUILD_TYPE=Release -DPICO_SDK_PATH=$GITHUB_WORKSPACE/pico-sdk -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+        cmake -S yukon/cpp -B build -DCMAKE_BUILD_TYPE=Release -DPICO_SDK_PATH=$GITHUB_WORKSPACE/pico-sdk -DPIMORONI_PICO_PATH=$GITHUB_WORKSPACE/pimoroni-pico -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
     - name: Build
       shell: bash

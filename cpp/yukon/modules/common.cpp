@@ -33,15 +33,24 @@ namespace pimoroni {
     yukon = nullptr;
   }
 
+  void YukonModule::check_initialised() const {
+    if(!is_initialised()) {
+      panic("'%s' module not initialised. Register it with Yukon, then call verify_and_initialise()", name());
+    }
+  }
+
   float YukonModule::read_adc1(uint samples) {
+    check_initialised();
     return yukon->read_slot_adc1(*slot, samples);
   }
 
   float YukonModule::read_adc2(uint samples) {
+    check_initialised();
     return yukon->read_slot_adc2(*slot, samples);
   }
 
   float YukonModule::read_adc2_as_temp(uint samples) {
+    check_initialised();
     return conversion::analog_to_temp(yukon->read_slot_adc2(*slot, samples));
   }
 

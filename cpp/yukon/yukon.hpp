@@ -21,7 +21,7 @@
 #include "float_repr.hpp"
 #include "logging.hpp"
 #include "slots.hpp"
-#include "modules/common.hpp"
+#include "modules.hpp"
 
 namespace pimoroni {
 

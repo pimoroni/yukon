@@ -67,6 +67,10 @@ namespace pimoroni {
     , temperature_limit(temperature_limit) {
     logging::level = logging_level;
     clear_counts_and_readings();
+
+    for(const ModuleType* module_type : KNOWN_MODULES) {
+      add_known_module(*module_type);
+    }
   }
 
   void Yukon::init() {
