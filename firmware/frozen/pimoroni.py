@@ -141,40 +141,150 @@ class Button:
         return self.raw()
 
 
+def rgb_from_hsv(h, s, v):
+    if s == 0.0:
+        return v, v, v
+
+    sixth = h * 6.0
+    i = int(sixth)
+    f = sixth - i
+
+    # Each sixth shows the darkest mix and one of the two that travel, never both,
+    # so only the shared one is calculated ahead of the branch
+    p = v * (1.0 - s)
+
+    i = i % 6
+    if i == 0:
+        return v, v * (1.0 - s * (1.0 - f)), p
+    if i == 1:
+        return v * (1.0 - s * f), v, p
+    if i == 2:
+        return p, v, v * (1.0 - s * (1.0 - f))
+    if i == 3:
+        return p, v * (1.0 - s * f), v
+    if i == 4:
+        return v * (1.0 - s * (1.0 - f)), p, v
+    return v, p, v * (1.0 - s * f)
+
+
+class PseudoLED:
+    """
+    An LED stand-in that stores a brightness without driving a pin. Comms sends
+    its brightness it to another board, and PWMLED and DisabledLED build on it.
+    """
+
+    # None when the LED is free to light, otherwise the reason it cannot
+    in_use_by = None
+
+    def __init__(self):
+        self.__brightness = 0
+
+    def brightness(self, brightness):
+        self.__brightness = min(1.0, max(0.0, brightness))
+
+    def on(self):
+        self.brightness(1)
+
+    def off(self):
+        self.brightness(0)
+
+    def toggle(self):
+        self.brightness(1 - self.__brightness)
+
+
+class PWMLED(PseudoLED):
+    """
+    A basic wrapper for PWM with regular on/off and toggle functions from Pin.
+    Intended to be used for driving LEDs with brightness control & compatibility with Pin.
+    """
+
+    FREQUENCY = 1000
+
+    def __init__(self, pin, invert=False, gamma=1):
+        super().__init__()
+        self.__gamma = gamma
+        self.__led = PWM(Pin(pin), freq=self.FREQUENCY, duty_u16=0, invert=invert)
+
+    def brightness(self, brightness):
+        # Clamped here, not through PseudoLED.brightness, the call costing more than the clamp
+        self.__brightness = min(1.0, max(0.0, brightness))
+        self.__led.duty_u16(int(pow(self.__brightness, self.__gamma) * 65535 + 0.5))
+
+
+class DisabledLED(PseudoLED):
+    """
+    An LED that cannot light, as another pin uses its PWM channel. It drives its pin to the off
+    level and prints why on the first attempt to light it, while turning it off passes quietly.
+    """
+
+    def __init__(self, pin, invert=False, reason=None):
+        super().__init__()
+        self.in_use_by = reason if reason is not None else f"GPIO {pin} cannot light, as another pin uses its PWM channel."
+        self.__warned = False
+
+        # Drive the pin to its off level, since being left as PWM will make it show the
+        # signal of the other GPIO on its channel, or will glow faintly if left floating
+        Pin(pin, Pin.OUT, value=invert)
+
+    def brightness(self, brightness):
+        if brightness > 0 and not self.__warned:
+            print(self.in_use_by)
+            self.__warned = True
+        super().brightness(brightness)
+
+
+class ClusterLED(PseudoLED):
+    """
+    An LED on one channel of a PWMCluster, so more LEDs can light than there are PWM channels.
+    The cluster inverts its outputs if made with invert=True, so this class takes no invert.
+
+    Each change rebuilds the cluster's output, which costs more the more channels it has. Made with
+    load=False, a change waits for the program to call the cluster's load(), so a program can set
+    every LED and then update them together once a frame.
+    """
+
+    def __init__(self, cluster, channel, gamma=1, load=True):
+        super().__init__()
+        self.__cluster = cluster
+        self.__channel = channel
+        self.__gamma = gamma
+        self.__load = load
+        cluster.duty(channel, 0, load=load)
+
+    def brightness(self, brightness):
+        # Clamped here, not through PseudoLED.brightness, the call costing more than the clamp
+        self.__brightness = min(1.0, max(0.0, brightness))
+        self.__cluster.duty(self.__channel, pow(self.__brightness, self.__gamma), load=self.__load)
+
+
 class RGBLED:
-    def __init__(self, r, g, b, invert=True):
-        self.led_r = PWM(Pin(r), freq=1000, duty_u16=0, invert=invert)
-        self.led_g = PWM(Pin(g), freq=1000, duty_u16=0, invert=invert)
-        self.led_b = PWM(Pin(b), freq=1000, duty_u16=0, invert=invert)
+    """Three LEDs driven together as red, green and blue, each from a pin or any PseudoLED."""
+
+    def __init__(self, r, g, b, invert=True, gamma=1):
+        self.led_r = r if isinstance(r, PseudoLED) else PWMLED(r, invert=invert, gamma=gamma)
+        self.led_g = g if isinstance(g, PseudoLED) else PWMLED(g, invert=invert, gamma=gamma)
+        self.led_b = b if isinstance(b, PseudoLED) else PWMLED(b, invert=invert, gamma=gamma)
+
+        # The same three as a sequence, so they can be indexed and iterated
+        self.leds = (self.led_r, self.led_g, self.led_b)
+
+    def __rgb(self, r, g, b):
+        self.led_r.brightness(r)
+        self.led_g.brightness(g)
+        self.led_b.brightness(b)
 
     def set_rgb(self, r, g, b):
-        self.led_r.duty_u16(int((r * 65535) / 255))
-        self.led_g.duty_u16(int((g * 65535) / 255))
-        self.led_b.duty_u16(int((b * 65535) / 255))
+        self.__rgb(r / 255, g / 255, b / 255)
 
     def set_hsv(self, h, s, v):
-        if s == 0.0:
-            v = int(v * 255)
-            self.set_rgb(v, v, v)
-        else:
-            i = int(h * 6.0)
-            f = (h * 6.0) - i
-            p, q, t = v * (1.0 - s), v * (1.0 - s * f), v * (1.0 - s * (1.0 - f))
-            v, t, p, q = int(v * 255), int(t * 255), int(p * 255), int(q * 255)
+        self.__rgb(*rgb_from_hsv(h, s, v))
 
-            i = i % 6
-            if i == 0:
-                self.set_rgb(v, t, p)
-            elif i == 1:
-                self.set_rgb(q, v, p)
-            elif i == 2:
-                self.set_rgb(p, v, t)
-            elif i == 3:
-                self.set_rgb(p, q, v)
-            elif i == 4:
-                self.set_rgb(t, p, v)
-            elif i == 5:
-                self.set_rgb(v, p, q)
+    # White, the colour every channel at full makes
+    def on(self):
+        self.__rgb(1, 1, 1)
+
+    def off(self):
+        self.__rgb(0, 0, 0)
 
 
 # A simple class for handling Proportional, Integral & Derivative (PID) control calculations
@@ -240,30 +350,3 @@ class ShiftRegister:
 
     def is_set(self, mask):
         return self.read() & mask == mask
-
-
-# A basic wrapper for PWM with regular on/off and toggle functions from Pin
-# Intended to be used for driving LEDs with brightness control & compatibility with Pin
-class PWMLED:
-    def __init__(self, pin, invert=False):
-        self._invert = invert
-        self._led = PWM(Pin(pin, Pin.OUT))
-        self._led.freq(1000)
-        self._brightness = 0
-        self.brightness(0)
-
-    def brightness(self, brightness):
-        brightness = min(1.0, max(0.0, brightness))
-        self._brightness = brightness
-        if self._invert:
-            brightness = 1.0 - brightness
-        self._led.duty_u16(int(65535 * brightness))
-
-    def on(self):
-        self.brightness(1)
-
-    def off(self):
-        self.brightness(0)
-
-    def toggle(self):
-        self.brightness(1 - self._brightness)
