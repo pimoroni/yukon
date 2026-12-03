@@ -574,6 +574,8 @@ namespace pimoroni {
     adc_select_input(SHARED_ADC_INPUT);
     uint32_t total = 0;
     for(uint i = 0; i < samples; i++) {
+      busy_wait_us_32(ADC_SAMPLE_INTERVAL_US);
+
       // Scale the 12-bit reading to 16 bits the same way MicroPython's ADC.read_u16() does, since the
       // calibration in conversion.hpp was measured through it
       uint32_t raw = adc_read();

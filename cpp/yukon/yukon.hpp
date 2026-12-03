@@ -66,6 +66,10 @@ namespace pimoroni {
     static constexpr float DETECTION_ADC_LOW = 0.2f;
     static constexpr float DETECTION_ADC_HIGH = 3.2f;
 
+    // The wait before each shared ADC sample. Back-to-back sampling pulls down a high-impedance input,
+    // such as a Potentiometer module's ADC1, enough to change its detected level
+    static constexpr uint32_t ADC_SAMPLE_INTERVAL_US = 20;
+
     static constexpr uint CURRENT_SENSE_ADDR = 12;      // 0b1100
     static constexpr uint TEMP_SENSE_ADDR = 13;         // 0b1101
     static constexpr uint VOLTAGE_OUT_SENSE_ADDR = 14;  // 0b1110
