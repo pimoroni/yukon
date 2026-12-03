@@ -11,6 +11,7 @@ add_library(yukon INTERFACE)
 
 target_sources(yukon INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/errors.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/float_repr.cpp
     ${CMAKE_CURRENT_LIST_DIR}/logging.cpp
     ${CMAKE_CURRENT_LIST_DIR}/yukon.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/common.cpp

@@ -18,6 +18,7 @@
 #include <initializer_list>
 #include "pico/stdlib.h"
 #include "errors.hpp"
+#include "float_repr.hpp"
 #include "logging.hpp"
 #include "slots.hpp"
 #include "modules/common.hpp"
@@ -107,7 +108,7 @@ namespace pimoroni {
     };
 
   private:
-    static constexpr uint ERROR_MESSAGE_LENGTH = 256;
+    static constexpr uint ERROR_MESSAGE_LENGTH = 384;   // Holds the longest message, from verify_modules()
 
     float voltage_limit;
     float current_limit;

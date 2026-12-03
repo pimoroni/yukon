@@ -35,10 +35,10 @@ int main() {
     float temperature = yukon.read_temperature();
 
     // Print out the readings in a nice format
-    printf("Vin = %g V, ", voltage_in);
-    printf("Vout = %g V, ", voltage_out);
-    printf("Cur = %g A, ", current);
-    printf("Temp = %g C\n", temperature);
+    printf("Vin = %s V, ", FloatRepr(voltage_in).c_str());
+    printf("Vout = %s V, ", FloatRepr(voltage_out).c_str());
+    printf("Cur = %s A, ", FloatRepr(current).c_str());
+    printf("Temp = %s C\n", FloatRepr(temperature).c_str());
 
     sleep_ms(SLEEP_MS);             // Sleep for a number of milliseconds
   }
