@@ -5,6 +5,7 @@ These are the micropython examples for the [Potentiometer + RGB Module for Yukon
 - [Examples](#examples)
   - [Rainbow Pot](#rainbow-pot)
   - [Multiple Pots](#multiple-pots)
+  - [All Pots](#all-pots)
 
 
 ## Examples
@@ -20,4 +21,11 @@ from red at one end of its travel to blue at the other.
 [multiple_pots.py](multiple_pots.py)
 
 Set the brightness of each Potentiometer + RGB Module's LED by turning its potentiometer.
+Each module in a Slot shows its own colour.
+
+
+### All Pots
+[all_pots.py](all_pots.py)
+
+Set the brightness of the LEDs of up to 6 Potentiometer + RGB Modules connected to Slots by turning their potentiometers, using a PWMCluster.
 Each module in a Slot shows its own colour.
