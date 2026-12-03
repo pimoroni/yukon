@@ -44,6 +44,11 @@ class PotModule(YukonModule):
     def reset(self):
         if self.__init_rgb:
             self.__led.set_rgb(0, 0, 0)
+        else:
+            # Drive the LED pins high, their off level, since a program driving them itself,
+            # such as from a PWMCluster, would otherwise leave the LED showing its last colour
+            for pin in self.led_pins:
+                pin.init(Pin.OUT, value=True)
 
     def set_rgb(self, r, g, b):
         if not self.__init_rgb:
