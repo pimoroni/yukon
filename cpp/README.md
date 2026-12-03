@@ -1,0 +1,65 @@
+# Yukon C++ Library
+
+A C++ library for Yukon, matching the Python library's `Yukon` class and module classes, for use with the [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk).
+
+This library is in development. It currently provides the `Yukon` class and the `YukonModule` base class. The module classes, such as `BigMotorModule`, are still to come.
+
+- [Building the Examples](#building-the-examples)
+- [Using the Library in Your Own Project](#using-the-library-in-your-own-project)
+- [Differences from the Python Library](#differences-from-the-python-library)
+
+
+## Building the Examples
+
+The examples need Pico SDK 2.3.1 or later, which is the first release with a `pimoroni_yukon` board definition.
+
+```bash
+cmake -S cpp -B build-cpp -DPICO_SDK_PATH=<path to pico-sdk>
+cmake --build build-cpp
+```
+
+Each example builds a `.uf2` file under `build-cpp/examples/` that can be copied to Yukon in bootloader mode.
+
+
+## Using the Library in Your Own Project
+
+Copy `yukon_import.cmake` into your project, then include it after `pico_sdk_init()` and link the `yukon` target:
+
+```cmake
+set(PICO_BOARD pimoroni_yukon)
+include(pico_sdk_import.cmake)
+project(my_project C CXX ASM)
+set(CMAKE_CXX_STANDARD 17)
+pico_sdk_init()
+
+include(yukon_import.cmake)
+
+add_executable(my_project main.cpp)
+target_link_libraries(my_project yukon)
+pico_enable_stdio_usb(my_project 1)
+pico_add_extra_outputs(my_project)
+```
+
+Set `YUKON_PATH` to your copy of this repository, or place it beside the Pico SDK in a directory named `yukon`.
+
+Call `yukon.init()` once at the start of your program, after `stdio_init_all()`.
+
+
+## Differences from the Python Library
+
+The C++ library is built without exceptions, so errors are reported in two ways.
+
+**Errors at run time** are returned as a `YukonError`, such as `YukonError::OVER_CURRENT`, with one value for each exception the Python library raises. `yukon.last_error_message()` gives the same message the Python exception would carry, and `error_name()` gives the exception's name. As with the Python library, the main output is turned off before any error that calls for it is returned.
+
+```cpp
+YukonError error = yukon.monitored_sleep(0.5f);
+if(error != YukonError::NONE) {
+  printf("%s: %s\n", error_name(error), yukon.last_error_message());
+}
+```
+
+**Incorrect use**, such as a slot number outside 1 to 6, stops the program with a message, where the Python library raises a `ValueError` or `RuntimeError`.
+
+Arguments that take `True` or a list of slots in Python take `true` or a list in braces in C++, such as `yukon.verify_and_initialise(false, {1, 3})`.
+
+Sleeps and times use the Pico SDK's types, so `monitor_until_ms()` is `monitor_until()`, taking an `absolute_time_t`.
