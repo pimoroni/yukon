@@ -88,7 +88,23 @@ To use the module in any slot, such as six of them at once, instruct it to *not*
 module = PotModule(init_rgb=False)
 ```
 
-The potentiometer is read as normal, but `.set_rgb()` and `.set_hsv()` become unusable, and instead a `.led_pins` tuple of the LED's red, green and blue pins is made available. The LED stays off unless those pins are driven by your own program.
+The potentiometer is read as normal, but `.set_rgb()` and `.set_hsv()` become unusable, and instead a `.led_pins` tuple of the LED's red, green and blue pins is made available. The LED stays off unless those pins are driven by your own program, and is turned off again when the module is reset, such as when `yukon.reset()` is called at the end of a program.
+
+To light the LEDs of these modules, drive them together from one PIO state machine with a `PWMCluster`, giving each module an `RGBLED` made of `ClusterLED` channels. The LEDs light on a low output, so the cluster is created with `invert=True`. Each `ClusterLED` created with `load=False` waits for the cluster's `.load()`, so every LED changes at once.
+
+```python
+from pimoroni import RGBLED, ClusterLED
+from pwm import PWMCluster
+
+# After yukon.verify_and_initialise()
+leds = PWMCluster(0, 0, pins=[pin for module in modules for pin in module.led_pins], invert=True)
+rgb_leds = [RGBLED(*(ClusterLED(leds, i * 3 + c, load=False) for c in range(3))) for i in range(len(modules))]
+
+rgb_leds[0].set_hsv(0.33, 1.0, 0.5)  # Green, at half brightness
+leds.load()                          # Show the change
+```
+
+For a complete program, refer to the [all_pots.py](/examples/modules/potentiometer/all_pots.py) example.
 
 
 ## Reference

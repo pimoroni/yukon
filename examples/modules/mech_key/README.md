@@ -5,6 +5,7 @@ These are the micropython examples for the [Mechanical Key + RGB Module for Yuko
 - [Examples](#examples)
   - [Rainbow Key](#rainbow-key)
   - [Multiple Keys](#multiple-keys)
+  - [All Keys](#all-keys)
 
 
 ## Examples
@@ -20,4 +21,11 @@ The LED turns white while the key is held.
 [multiple_keys.py](multiple_keys.py)
 
 Toggle the LEDs of a set of Mechanical Key + RGB Modules connected to Slots.
+Each key lights its own LED in a different colour.
+
+
+### All Keys
+[all_keys.py](all_keys.py)
+
+Toggle the LEDs of up to 6 Mechanical Key + RGB Modules connected to Slots, using a PWMCluster.
 Each key lights its own LED in a different colour.
