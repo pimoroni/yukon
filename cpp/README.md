@@ -2,7 +2,7 @@
 
 A C++ library for Yukon, matching the Python library's `Yukon` class and module classes, for use with the [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk).
 
-This library is in development. It currently provides the `Yukon` class and the `YukonModule` base class. The module classes, such as `BigMotorModule`, are still to come.
+This library is in development. It currently provides the `Yukon` class, the `YukonModule` base class, and classes for the Mechanical Key + RGB and Potentiometer + RGB modules. The other module classes, such as `BigMotorModule`, are still to come.
 
 - [Building the Examples](#building-the-examples)
 - [Using the Library in Your Own Project](#using-the-library-in-your-own-project)
@@ -11,10 +11,10 @@ This library is in development. It currently provides the `Yukon` class and the 
 
 ## Building the Examples
 
-The examples need Pico SDK 2.3.1 or later, which is the first release with a `pimoroni_yukon` board definition.
+The examples need Pico SDK 2.3.1 or later, which is the first release with a `pimoroni_yukon` board definition, and the [Pimoroni Pico libraries](https://github.com/pimoroni/pimoroni-pico).
 
 ```bash
-cmake -S cpp -B build-cpp -DPICO_SDK_PATH=<path to pico-sdk>
+cmake -S cpp -B build-cpp -DPICO_SDK_PATH=<path to pico-sdk> -DPIMORONI_PICO_PATH=<path to pimoroni-pico>
 cmake --build build-cpp
 ```
 
@@ -23,11 +23,12 @@ Each example builds a `.uf2` file under `build-cpp/examples/` that can be copied
 
 ## Using the Library in Your Own Project
 
-Copy `yukon_import.cmake` into your project, then include it after `pico_sdk_init()` and link the `yukon` target:
+Copy `yukon_import.cmake` and `pimoroni_pico_import.cmake` into your project, then include them as below and link the `yukon` target:
 
 ```cmake
 set(PICO_BOARD pimoroni_yukon)
 include(pico_sdk_import.cmake)
+include(pimoroni_pico_import.cmake)
 project(my_project C CXX ASM)
 set(CMAKE_CXX_STANDARD 17)
 pico_sdk_init()
@@ -58,8 +59,10 @@ if(error != YukonError::NONE) {
 }
 ```
 
-**Incorrect use**, such as a slot number outside 1 to 6, stops the program with a message, where the Python library raises a `ValueError` or `RuntimeError`.
+**Incorrect use**, such as a slot number outside 1 to 6 or a module used before `verify_and_initialise()`, stops the program with a message, where the Python library raises a `ValueError` or `RuntimeError`.
 
 Arguments that take `True` or a list of slots in Python take `true` or a list in braces in C++, such as `yukon.verify_and_initialise(false, {1, 3})`.
 
 Sleeps and times use the Pico SDK's types, so `monitor_until_ms()` is `monitor_until()`, taking an `absolute_time_t`.
+
+The module LEDs use the Pimoroni Pico `RGBLED` class, which applies gamma correction, so colours below full brightness appear dimmer than with the Python library's default.

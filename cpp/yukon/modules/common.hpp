@@ -81,6 +81,9 @@ namespace pimoroni {
     virtual const char* last_error_message() const { return ""; }
 
   protected:
+    // Stop the program with panic() if the module has not been initialised
+    void check_initialised() const;
+
     float read_adc1(uint samples = 1);
     float read_adc2(uint samples = 1);
     float read_adc2_as_temp(uint samples = 1);
