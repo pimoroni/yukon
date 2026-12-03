@@ -45,5 +45,9 @@ int main() {
 
   // Put the board back into a safe state
   yukon.reset();
-  return 0;
+
+  // Keep running rather than return from main(), which halts the chip and its USB connection
+  while(true) {
+    sleep_ms(100);
+  }
 }

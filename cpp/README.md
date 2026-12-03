@@ -42,7 +42,7 @@ pico_add_extra_outputs(my_project)
 
 Set `YUKON_PATH` to your copy of this repository, or place it beside the Pico SDK in a directory named `yukon`.
 
-Call `yukon.init()` once at the start of your program, after `stdio_init_all()`.
+Call `yukon.init()` once at the start of your program, after `stdio_init_all()`. Do not return from `main()` when your program finishes, since that halts the chip and its USB connection. Loop instead, as the examples do.
 
 
 ## Differences from the Python Library
