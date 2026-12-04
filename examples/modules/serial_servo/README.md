@@ -15,6 +15,12 @@ These are the micropython examples for the [Serial Servo Module for Yukon](https
   - [Move Dynamixel Servo](#move-dynamixel-servo)
   - [Drive Dynamixel Servo](#drive-dynamixel-servo)
   - [All Dynamixel Servos](#all-dynamixel-servos)
+- [HerkuleX Servos](#herkulex-servos)
+  - [Detect HerkuleX Servo](#detect-herkulex-servo)
+  - [Move HerkuleX Servo](#move-herkulex-servo)
+  - [Drive HerkuleX Servo](#drive-herkulex-servo)
+  - [All HerkuleX Servos](#all-herkulex-servos)
+  - [Calibrate HerkuleX Servo](#calibrate-herkulex-servo)
 
 
 ## LX Servos
@@ -86,3 +92,42 @@ This uses a Serial Bus Servo module connected to Slot1.
 
 Move a set of Dynamixel AX servos attached to a set of Serial Bus Servo modules connected to Slots.
 A wave pattern will be played on the attached servos.
+
+
+## HerkuleX Servos
+
+These examples are for HerkuleX servos, such as the DRS-0101. HerkuleX servos send and receive on separate wires, so they connect to the module's 4-pin header rather than its 3-pin connectors, through a cable that crosses the TXD and RXD wires. Their factory ID is 253.
+
+
+### Detect HerkuleX Servo
+[herkulex/detect_servo.py](herkulex/detect_servo.py)
+
+Detect any HerkuleX servos that are attached to a Serial Bus Servo module connected to Slot1.
+
+
+### Move HerkuleX Servo
+[herkulex/move_servo.py](herkulex/move_servo.py)
+
+Move a HerkuleX servo between two angles with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
+
+
+### Drive HerkuleX Servo
+[herkulex/drive_servo.py](herkulex/drive_servo.py)
+
+Drive a HerkuleX servo continuously (aka wheel mode) at a speed with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
+
+
+### All HerkuleX Servos
+[herkulex/all_servos.py](herkulex/all_servos.py)
+
+Move a set of HerkuleX servos attached to a set of Serial Bus Servo modules connected to Slots.
+A wave pattern will be played on the attached servos.
+
+
+### Calibrate HerkuleX Servo
+[herkulex/calibrate_servo.py](herkulex/calibrate_servo.py)
+
+Calibrate a HerkuleX servo's angle offset with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
