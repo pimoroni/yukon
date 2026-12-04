@@ -80,6 +80,11 @@ namespace pimoroni {
     static constexpr uint32_t OUTPUT_STABLISE_TIME_US = 10 * 1000;
     static constexpr float OUTPUT_STABLISE_V_DIFF = 0.1f;
 
+    // The time between output readings while it stabilises, matching the Python library's loop on
+    // an RP2040 at 125 MHz. OUTPUT_STABLISE_V_DIFF is a change between successive readings, so a
+    // rising output only gets the same verdict from both when they read at the same rate.
+    static constexpr uint32_t OUTPUT_STABLISE_SAMPLE_US = 330;
+
     static constexpr uint32_t OUTPUT_DISSIPATE_TIMEOUT_US = 5 * 1000 * 1000;  // The time to wait for the voltage to dissipate below the level needed for module detection
     static constexpr uint32_t OUTPUT_DISSIPATE_TIME_US = 10 * 1000;
     static constexpr float OUTPUT_DISSIPATE_LEVEL = 2.0f;                     // The voltage below which we can reliably obtain the address of attached modules

@@ -484,7 +484,10 @@ namespace pimoroni {
 
     logging::info("> Enabling output ...\n");
     tca_gpio_set_output(yukon_pins::MAIN_EN, true);
+    absolute_time_t next_sample = get_absolute_time();
     while(true) {
+      busy_wait_until(next_sample);
+      next_sample = delayed_by_us(next_sample, OUTPUT_STABLISE_SAMPLE_US);
       new_voltage = read_output_voltage();
       if(new_voltage > voltage_limit) {  // User limit cannot be beyond the absolute max, so this check is fine
         disable_main_output();
