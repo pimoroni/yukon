@@ -119,7 +119,7 @@ def __raw_to_degrees(raw):
 
 def __speed_to_raw(speed):
     # Round input to the nearest 0.005 (e.g., 0.152 -> 0.150, 0.153 -> 0.155)
-    target_speed = round(abs(speed) * 2) / 2
+    target_speed = round(abs(speed) * 200) / 200
     if speed >= 0:
         raw_speed = int(target_speed * 1023)
         # Map to 0-1023 range
@@ -136,11 +136,11 @@ def __raw_to_speed(raw):
     # Convert raw back to float
     if (raw < 1024):
         calc_speed = raw / 1023.0
-        calc_speed = round(calc_speed * 2) / 2
+        calc_speed = round(calc_speed * 200) / 200
         return calc_speed
     else:
         calc_speed = (raw - 1024) / 1023.0
-        calc_speed = round(calc_speed * 2) / 2
+        calc_speed = round(calc_speed * 200) / 200
         return -calc_speed
 
 
