@@ -7,18 +7,12 @@ void board_init() {
     // Isolate every slot pad, before anything has a chance to claim one. At its
     // reset value a pad has its pull-down enabled, which faintly lights an LED
     // wired with its cathode to the pin.
-    for (int i = 0; i < 16; ++i) {
-        gpio_init(i);
-        hw_clear_bits(&pads_bank0_hw->io[i], PADS_BANK0_GPIO0_IE_BITS |
-            PADS_BANK0_GPIO0_PUE_BITS |
-            PADS_BANK0_GPIO0_PDE_BITS);
-        hw_set_bits(&pads_bank0_hw->io[i], PADS_BANK0_GPIO0_OD_BITS);
-    }
+    for (int i = 0; i < 24; ++i) {
+        // Leave the pins of a running cyw43 alone, or the link to it will break
+        if (mp_hal_is_pin_reserved(i)) {
+            continue;
+        }
 
-    // Skip over SLOT 5, whose pins carry the wireless chip. Resetting those
-    // would break the link to it once it is running.
-
-    for (int i = 20; i < 24; ++i) {
         gpio_init(i);
         hw_clear_bits(&pads_bank0_hw->io[i], PADS_BANK0_GPIO0_IE_BITS |
             PADS_BANK0_GPIO0_PUE_BITS |
