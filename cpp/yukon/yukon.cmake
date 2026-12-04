@@ -32,6 +32,7 @@ target_sources(yukon INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/modules/led_strip.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/mech_key.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/potentiometer.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/modules/proto.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/quad_servo_direct.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/quad_servo_reg.cpp
     ${YUKON_DRIVERS_DIR}/tca9555/tca9555.c

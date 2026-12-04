@@ -1,6 +1,7 @@
 foreach(EXAMPLE
         mech_key/rainbow_key
         potentiometer/rainbow_pot
+        proto/buzzer
         big_motor/single_motor
         dual_motor/two_motors
         quad_servo/four_servos
