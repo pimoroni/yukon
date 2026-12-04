@@ -3,6 +3,7 @@
 This is instructions for defining a custom module for the [Pimoroni Yukon](https://pimoroni.com/yukon), a high-power modular robotics and engineering platform, powered by the Raspberry Pi RP2040.
 
 - [Creating the Class](#creating-the-class)
+  - [Adding the Module to the Library](#adding-the-module-to-the-library)
   - [Updating an Existing Custom Module](#updating-an-existing-custom-module)
 - [Expanding the Class](#expanding-the-class)
 - [Adding Monitoring](#adding-monitoring)
@@ -20,27 +21,22 @@ This class should do the following:
 * Have a constant within it called `NAME` with a user friendly name to describe the module, e.g. `Custom`
 * Have a constant within it called `SIGNATURE`, naming the unique address the module reports as.
 * Implement `def __init__(self):` and immediately call `super().__init__()` on the line below.
-* Be included in the `KNOWN_MODULES` list within `pimoroni_yukon/modules/__init__.py`
 
-The address is held as data so that Yukon can identify a slot without importing every module class. Importing them all keeps each one in memory whether or not that module is attached, using heap a program needs and fragmenting what is left, so a later allocation can fail even when the free total looks sufficient. Add it to `pimoroni_yukon/modules/signatures.py`, listing the values accepted for ADC1, ADC2, SLOW1, SLOW2 and SLOW3, in that order. A reading matches when all five are accepted, and a field listing every value is one the module does not care about:
+The signature lists the values the module's address accepts for ADC1, ADC2, SLOW1, SLOW2 and SLOW3, in that order, using the constants in `pimoroni_yukon.modules.signatures`. A reading matches when all five are accepted, and a field listing every value is one the module does not care about.
 
-```python
-# | ADC1  | ADC2  | SLOW1 | SLOW2 | SLOW3 | Module               | Condition (if any)          |
-# |-------|-------|-------|-------|-------|----------------------|-----------------------------|
-# | ?     | ?     | ?     | ?     | ?     | Custom               |                             |
-CUSTOM = ((?,), (?,), (?,), (?,), (?,))
-```
-
-Below is an example of a minimal viable module class, that will be recognised by Yukon but not perform any function:
+Below is an example of a minimal viable module class, that will be recognised by Yukon but not perform any function. It can be saved in a file of your own, such as `custom.py` in Yukon's `lib` folder:
 
 ```python
-from .common import YukonModule
-from pimoroni_yukon.modules import signatures
+from pimoroni_yukon.modules.common import YukonModule
+from pimoroni_yukon.modules.signatures import ADC_LOW, ADC_FLOAT, ADC_HIGH, IO_LOW, IO_HIGH
 
 class CustomModule(YukonModule):
     NAME = "Custom"
 
-    SIGNATURE = signatures.CUSTOM
+    # | ADC1  | ADC2  | SLOW1 | SLOW2 | SLOW3 | Module               | Condition (if any)          |
+    # |-------|-------|-------|-------|-------|----------------------|-----------------------------|
+    # | ?     | ?     | ?     | ?     | ?     | Custom               |                             |
+    SIGNATURE = ((?,), (?,), (?,), (?,), (?,))
 
     def __init__(self):
         super().__init__()
@@ -48,7 +44,20 @@ class CustomModule(YukonModule):
 
 The signature is intentionally missing ADC and IO states (as noted by `?`). To understand more about module addresses, refer to the [Module Detection](../module_detection.md) page.
 
-Finally, give `KNOWN_MODULES` a row naming the class, the file it lives in and its signature. Order matters, because the first signature to match wins:
+Finally, before your program registers the module, tell Yukon about it with `add_known_module()`:
+
+```python
+from pimoroni_yukon.modules import add_known_module
+from custom import CustomModule
+
+add_known_module(CustomModule)
+```
+
+If your module shares an address with one Yukon already knows, `add_known_module()` raises an error. To have your module detected at that address instead, use `add_known_module(CustomModule, first=True)`. The module stays known until Yukon is reset, so call `add_known_module()` each time your program starts.
+
+### Adding the Module to the Library
+
+A module can instead be made part of the library itself, as Yukon's own modules are, though updating the library will then overwrite it. Save the class in `pimoroni_yukon/modules/`, move its signature into `pimoroni_yukon/modules/signatures.py` beside the others, and give the `KNOWN_MODULES` list in `pimoroni_yukon/modules/__init__.py` a row naming the class, the file it lives in and its signature. Order matters, because the first signature to match wins:
 
 ```python
 ("CustomModule", "custom", signatures.CUSTOM),
@@ -58,7 +67,7 @@ A signature accepts every combination of the values it lists. Where that would c
 
 ### Updating an Existing Custom Module
 
-Detection reads `KNOWN_MODULES`, so a class that supplies only an `is_module()` of its own is never matched. Move its address into `signatures.py`, name that in `SIGNATURE`, and extend its `KNOWN_MODULES` entry to the three part row above. The `is_module()` can then be deleted, being inherited from `YukonModule` and answered from `SIGNATURE`.
+Detection now reads signatures rather than calling each class's `is_module()`, so a class that supplies only an `is_module()` of its own is never matched. Give it a `SIGNATURE` with the same address and add it with `add_known_module()`, or add it to the library as described above. The `is_module()` can then be deleted, being inherited from `YukonModule` and answered from `SIGNATURE`.
 
 
 ## Expanding the Class

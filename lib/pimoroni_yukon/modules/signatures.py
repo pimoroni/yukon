@@ -101,3 +101,11 @@ def matches(signature, adc1_level, adc2_level, slow1, slow2, slow3):
         if value not in accepted:
             return False
     return True
+
+
+def overlaps(signature, other):
+    """ Whether any slot reading would match both 'signature' and 'other'. """
+    for accepted, other_accepted in zip(signature, other):
+        if not any(value in other_accepted for value in accepted):
+            return False
+    return True
