@@ -72,7 +72,10 @@ Duplexer(tx_to_data: bool, rx_to_data: bool, active_low: bool=False)
 reset() -> None
 send_on_data() -> None
 receive_on_data() -> None
+receive_after_send(uart: UART) -> None
 ```
+
+`receive_after_send()` waits for the UART to finish sending, then switches to receiving in a single register write. An LX-16A can start replying about 40 microseconds after a request ends, before `receive_on_data()` called after `uart.txdone()` has finished switching.
 
 ### Initialising a Serial Servo
 
