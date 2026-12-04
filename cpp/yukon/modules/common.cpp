@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 #include "hardware/gpio.h"
 #include "tca9555.h"
 #include "common.hpp"
@@ -46,6 +47,28 @@ namespace pimoroni {
     printf("%s = %d, ", name, value ? 1 : 0);
   }
 
+  void PeripheralClaims::add(const char* name, uint number) {
+    // Find where the claim belongs in the order, returning early if it is already held
+    uint index = 0;
+    for(; index < count; index++) {
+      int order = strcmp(claims[index].name, name);
+      if(order == 0 && claims[index].number == number) {
+        return;
+      }
+      if(order > 0 || (order == 0 && claims[index].number > number)) {
+        break;
+      }
+    }
+    if(count >= MAX) {
+      panic("Too many peripheral claims for one module. The most is %u", MAX);
+    }
+    for(uint i = count; i > index; i--) {
+      claims[i] = claims[i - 1];
+    }
+    claims[index] = { name, number };
+    count++;
+  }
+
   const ModuleType YukonModule::TYPE = { "Unknown", YukonModule::is_module };
 
   // | ADC1  | ADC2  | SLOW1 | SLOW2 | SLOW3 | Module               | Condition (if any)          |
@@ -60,6 +83,16 @@ namespace pimoroni {
     this->yukon = &yukon;
 
     reset();
+  }
+
+  void YukonModule::peripherals(const Slot& slot, PeripheralClaims& claims) const {
+    uint8_t fast_pins = pwm_fast_pins();
+    for(uint fast = 1; fast <= 4; fast++) {
+      if(fast_pins & (1u << (fast - 1))) {
+        uint gpio = (slot.ID - 1) * 4 + fast - 1;     // Each slot's fast pins run on from the last slot's
+        claims.add("PWM slice", (gpio >> 1) & 7);
+      }
+    }
   }
 
   bool YukonModule::is_initialised() const {

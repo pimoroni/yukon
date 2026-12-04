@@ -47,6 +47,28 @@ namespace pimoroni {
   void print_reading(const char* name, float value);
   void print_reading(const char* name, bool value);
 
+  // A piece of hardware a module needs to itself, such as PWM slice 0
+  struct PeripheralClaim {
+    const char* name;
+    uint number;
+  };
+
+  // The peripherals one module claims, kept in order of name then number, as the Python library sorts them
+  struct PeripheralClaims {
+    static constexpr uint MAX = 8;
+    PeripheralClaim claims[MAX];
+    uint count = 0;
+
+    // Add a claim, ignoring one already held
+    void add(const char* name, uint number);
+  };
+
+  // A slot's fast pins as bits, for YukonModule::pwm_fast_pins()
+  constexpr uint8_t FAST_PIN_1 = 1u << 0;
+  constexpr uint8_t FAST_PIN_2 = 1u << 1;
+  constexpr uint8_t FAST_PIN_3 = 1u << 2;
+  constexpr uint8_t FAST_PIN_4 = 1u << 3;
+
   // The identity of a module class, compared by address to tell one module type from another
   struct ModuleType {
     const char* NAME;
@@ -89,6 +111,14 @@ namespace pimoroni {
 
     // Put the module back into its default state after initialisation
     virtual void reset() {}
+
+    // The fast pins, as FAST_PIN_ bits, that the module drives with hardware PWM
+    virtual uint8_t pwm_fast_pins() const { return 0; }
+
+    // Add the hardware this module needs in slot to claims, which starts with the PWM slices of
+    // pwm_fast_pins(). A module that also uses another peripheral, such as a UART, overrides this and
+    // calls it first.
+    virtual void peripherals(const Slot& slot, PeripheralClaims& claims) const;
 
     // Check the module's own health once, returning an error if it found a problem
     virtual YukonError monitor() { return YukonError::NONE; }

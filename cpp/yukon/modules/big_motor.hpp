@@ -61,6 +61,7 @@ namespace pimoroni {
                    float counts_per_rev = DEFAULT_COUNTS_PER_REV, bool init_motor = true, bool init_encoder = true);
 
     const ModuleType& type() const override { return TYPE; }
+    uint8_t pwm_fast_pins() const override { return init_motor ? (FAST_PIN_3 | FAST_PIN_4) : 0; }
     void initialise(const Slot& slot, Yukon& yukon) override;
     void reset() override;
 
