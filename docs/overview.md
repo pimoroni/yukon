@@ -18,7 +18,7 @@ We did not want to create another breakout system without reason though, so the 
 
 Yukon is an RP2040-based controller for high-power projects. It consists of a host board and a range of specialised modules for driving various high-power devices. These modules can be attached to a host board in almost any combination to suit the needs of your project. This is achieved through the unique pin capabilities of the RP2040, and additional IO expanders and analog multiplexers. There are a total of 80 IO on the Yukon host board, with 64 available to the user via module slots or expansion headers.
 
-To power your project, Yukon features an XT30 connector (common on batteries used for remote-controlled hobbies). This supports 5V to 17V with up to 15A of continuous current. An e-Fuse with switchable output is included allow for module power to be programatically controlled, as well as protect from accidental overvoltage and overcurrent events. There are also internal sensors on Yukon for monitoring voltage, current, and temperature from your program.
+To power your project, Yukon features an XT30 connector (common on batteries used for remote-controlled hobbies). This supports 5V to 17V with up to 15A of continuous current. An e-Fuse with switchable output is included to allow for module power to be programmatically controlled, as well as protect from accidental overvoltage and overcurrent events. There are also internal sensors on Yukon for monitoring voltage, current, and temperature from your program.
 
 
 ## Module Slots

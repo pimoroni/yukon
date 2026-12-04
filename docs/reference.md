@@ -375,7 +375,7 @@ reset() -> None
 change_logging(logging_level: int) -> None
 
 # Slot
-find_slots_with(module_type: type[YukonModule]) -> list[SLOT]
+find_slots_with(module_type: type[YukonModule]) -> list[int]
 register_with_slot(module: YukonModule, slot: int | SLOT) -> None
 deregister_slot(slot: int | SLOT) -> None
 detect_in_slot(slot: int | SLOT) -> type[YukonModule]
@@ -404,7 +404,7 @@ read_slot_adc1(slot: SLOT, samples: int=1) -> float
 read_slot_adc2(slot: SLOT, samples: int=1) -> float
 
 # Monitoring
-assign_monitor_action(callback_function: Callable) -> None
+assign_monitor_action(callback_function: Callable | None) -> None
 monitor(under_voltage_counter: int=UNDERVOLTAGE_COUNT_LIMIT)) -> None
 monitored_sleep(seconds: float,
                 allowed: string | tuple[string] | list[string]=None,
