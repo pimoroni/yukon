@@ -16,6 +16,7 @@
 #include "modules/led_strip.hpp"
 #include "modules/mech_key.hpp"
 #include "modules/potentiometer.hpp"
+#include "modules/proto.hpp"
 #include "modules/quad_servo_direct.hpp"
 #include "modules/quad_servo_reg.hpp"
 
@@ -29,6 +30,7 @@ namespace pimoroni {
     &LEDStripModule::TYPE,
     &MechKeyModule::TYPE,
     &PotModule::TYPE,
+    &ProtoPotModule::TYPE,
     &QuadServoDirectModule::TYPE,
     &QuadServoRegModule::TYPE,
   };

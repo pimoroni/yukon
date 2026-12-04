@@ -11,10 +11,11 @@ This library is in development. It currently provides the `Yukon` class, the `Yu
 - LED Strip (`LEDStripModule`)
 - Mechanical Key + RGB (`MechKeyModule`)
 - Potentiometer + RGB (`PotModule`)
+- Proto Potentiometer (`ProtoPotModule` and `ProtoPotModule2`)
 - Quad Servo Direct (`QuadServoDirectModule`)
 - Quad Servo Regulated (`QuadServoRegModule`)
 
-The Audio Amp, Proto, Serial Servo and RM2 Wireless modules are still to come.
+The Audio Amp, Serial Servo and RM2 Wireless modules are still to come.
 
 - [Building the Examples](#building-the-examples)
 - [Using the Library in Your Own Project](#using-the-library-in-your-own-project)
