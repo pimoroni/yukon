@@ -10,6 +10,11 @@ These are the micropython examples for the [Serial Servo Module for Yukon](https
   - [Drive LX Servo](#drive-lx-servo)
   - [All LX Servos](#all-lx-servos)
   - [Calibrate LX Servo](#calibrate-lx-servo)
+- [Dynamixel Servos](#dynamixel-servos)
+  - [Detect Dynamixel Servo](#detect-dynamixel-servo)
+  - [Move Dynamixel Servo](#move-dynamixel-servo)
+  - [Drive Dynamixel Servo](#drive-dynamixel-servo)
+  - [All Dynamixel Servos](#all-dynamixel-servos)
 
 
 ## LX Servos
@@ -49,3 +54,35 @@ A wave pattern will be played on the attached servos.
 
 Calibrate a serial servo's angle offset with Yukon's onboard buttons.
 This uses a Serial Bus Servo module connected to Slot1.
+
+
+## Dynamixel Servos
+
+These examples are for Dynamixel AX servos from Robotis, such as the AX-12A. They communicate at 1Mbps, so each creates its `SerialServoModule` at that baud rate. AX servos have no angle offset, so there is no calibrate example.
+
+
+### Detect Dynamixel Servo
+[dynamixel/detect_servo.py](dynamixel/detect_servo.py)
+
+Detect any Dynamixel AX servos that are attached to a Serial Bus Servo module connected to Slot1.
+
+
+### Move Dynamixel Servo
+[dynamixel/move_servo.py](dynamixel/move_servo.py)
+
+Move a Dynamixel AX servo between two angles with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
+
+
+### Drive Dynamixel Servo
+[dynamixel/drive_servo.py](dynamixel/drive_servo.py)
+
+Drive a Dynamixel AX servo continuously (aka wheel mode) at a speed with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
+
+
+### All Dynamixel Servos
+[dynamixel/all_servos.py](dynamixel/all_servos.py)
+
+Move a set of Dynamixel AX servos attached to a set of Serial Bus Servo modules connected to Slots.
+A wave pattern will be played on the attached servos.
