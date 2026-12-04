@@ -7,7 +7,12 @@ foreach(EXAMPLE
         quad_servo/four_servos
         led_strip/single_strip
         dual_output/two_outputs
-        bench_power/single_power)
+        bench_power/single_power
+        serial_servo/detect_servo
+        serial_servo/move_servo
+        serial_servo/drive_servo
+        serial_servo/all_servos
+        serial_servo/calibrate_servo)
     get_filename_component(NAME ${EXAMPLE} NAME)
     add_executable(yukon_${NAME} ${EXAMPLE}.cpp)
     target_link_libraries(yukon_${NAME} yukon)

@@ -35,6 +35,8 @@ target_sources(yukon INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/modules/proto.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/quad_servo_direct.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/quad_servo_reg.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/modules/serial_servo.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/devices/lx_servo.cpp
     ${YUKON_DRIVERS_DIR}/tca9555/tca9555.c
 )
 
@@ -43,4 +45,4 @@ target_include_directories(yukon INTERFACE
     ${YUKON_DRIVERS_DIR}/tca9555
 )
 
-target_link_libraries(yukon INTERFACE pico_stdlib hardware_adc hardware_i2c hardware_pwm rgbled motor encoder servo plasma)
+target_link_libraries(yukon INTERFACE pico_stdlib hardware_adc hardware_i2c hardware_pwm hardware_uart rgbled motor encoder servo plasma)
