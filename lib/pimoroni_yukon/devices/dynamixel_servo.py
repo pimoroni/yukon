@@ -479,7 +479,7 @@ class AXServo:
 
     def __read_angle_raw(self):
         if self.__id == self.BROADCAST_ID:
-            raise ValueError("cannot read the temperature when broadcasting")
+            raise ValueError("cannot read the angle when broadcasting")
 
         self.__send(self.INST_READ, [self.ADDR_PRESENT_POS, 2])
         response = self.__receive()
