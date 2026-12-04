@@ -57,6 +57,16 @@ Strip types can accessed with the following constants:
 
 When using the `DUAL_NEOPIXEL` strip type, the lengths of the two strips can be provided as a tuple pair as the `LEDS_PER_STRIP` constant from the getting started section, or left as a single value if both strips are the same length.
 
+WS2812 strips with a white LED in each pixel can be driven by giving `rgbw=True`, and strips that take their colours in an order other than green, red, blue can be given theirs with `color_order`, using one of the constants from the `plasma` module.
+
+```python
+from plasma import COLOR_ORDER_RGB
+
+module = LEDStripModule(STRIP_TYPE, STRIP_PIO, STRIP_SM, LEDS_PER_STRIP, rgbw=True, color_order=COLOR_ORDER_RGB)
+```
+
+The colour orders are `COLOR_ORDER_RGB`, `COLOR_ORDER_RBG`, `COLOR_ORDER_GRB` (the default), `COLOR_ORDER_GBR`, `COLOR_ORDER_BRG` and `COLOR_ORDER_BGR`. Both settings apply to both strips with `DUAL_NEOPIXEL`, and are ignored with `DOTSTAR`.
+
 
 ## Initialising the Module
 
@@ -157,6 +167,8 @@ LEDStripModule(strip_type: int,
                sm: int,
                num_leds: int,
                brightness: float=1.0,
+               rgbw: bool=False,
+               color_order: int=COLOR_ORDER_GRB,
                halt_on_not_pgood: bool=False)
 initialise(slot: SLOT, adc1_func: Callable, adc2_func: Callable) -> None
 reset() -> None
