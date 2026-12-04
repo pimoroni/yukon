@@ -14,8 +14,9 @@ This library is in development. It currently provides the `Yukon` class, the `Yu
 - Proto Potentiometer (`ProtoPotModule` and `ProtoPotModule2`)
 - Quad Servo Direct (`QuadServoDirectModule`)
 - Quad Servo Regulated (`QuadServoRegModule`)
+- Serial Bus Servo (`SerialServoModule`), with `LXServo` and `LXServoBroadcaster` for LX servos in `devices/lx_servo.hpp`
 
-The Audio Amp, Serial Servo and RM2 Wireless modules are still to come.
+The Audio Amp and RM2 Wireless modules, and the Dynamixel servo class, are still to come.
 
 - [Building the Examples](#building-the-examples)
 - [Using the Library in Your Own Project](#using-the-library-in-your-own-project)
@@ -81,3 +82,5 @@ Sleeps and times use the Pico SDK's types, so `monitor_until_ms()` is `monitor_u
 The module LEDs use the Pimoroni Pico `RGBLED` class, which applies gamma correction, so colours below full brightness appear dimmer than with the Python library's default.
 
 Lists of motors, servos and strips are reached through functions, so `module.motors[0]` in Python is `module.motors(0)` in C++, and `module.motor` is `module.motor()`. A LED Strip Module's single strip is `strip()` for NeoPixels and `dotstar_strip()` for DotStars, since the two use different driver classes.
+
+An `LXServo` is created with `module.uart()` and `module.duplexer()`, then `init()` checks that the servo replies, which the Python library does when the object is created. `init()` returns `false` if the servo did not reply. A read that gets no valid reply returns an empty `std::optional`, where the Python library raises a `TimeoutError` or returns `None` or `nan`.
