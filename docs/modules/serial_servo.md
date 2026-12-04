@@ -8,6 +8,7 @@ This is the library reference for the [Serial Bus Servo Module for Yukon](https:
   - [Accessing the Serial Bus](#accessing-the-serial-bus)
   - [Initialising a Serial Servo](#initialising-a-serial-servo)
   - [Controlling a Serial Servo](#controlling-a-serial-servo)
+  - [Connecting a HerkuleX Servo](#connecting-a-herkulex-servo)
 - [Restrictions](#restrictions)
 - [Reference](#reference)
   - [Constants](#constants)
@@ -72,7 +73,10 @@ Duplexer(tx_to_data: bool, rx_to_data: bool, active_low: bool=False)
 reset() -> None
 send_on_data() -> None
 receive_on_data() -> None
+receive_after_send(uart: UART) -> None
 ```
+
+`receive_after_send()` waits for the UART to finish sending, then switches to receiving in a single register write. An LX-16A can start replying about 40 microseconds after a request ends, before `receive_on_data()` called after `uart.txdone()` has finished switching. Call it after `uart.write()` before anything that allocates memory, such as calling the function that reads the reply, since an allocation can start a garbage collection, which takes long enough for the reply to be missed.
 
 ### Initialising a Serial Servo
 
@@ -98,7 +102,9 @@ servo = LXServo(SERVO_ID, module.uart, module.duplexer)
 # Create any additional LXServo objects here
 ```
 
-:information_source: Serial servos from the likes of Robotis, HerkuleX, FeeTech etc, can be supported by implementing similar classes that accept a `UART` and `Duplexer`.
+The library also supports Dynamixel AX servos from Robotis, via an `AXServo` class, and HerkuleX servos, via a `HerkuleXServo` class. These are created in the same way. HerkuleX servos connect to the module differently, as described in [Connecting a HerkuleX Servo](#connecting-a-herkulex-servo).
+
+:information_source: Serial servos from the likes of FeeTech etc, can be supported by implementing similar classes that accept a `UART` and `Duplexer`.
 
 
 ### Controlling a Serial Servo
@@ -116,6 +122,24 @@ LX servos also support a continuous rotation mode. To use this mode, call the `.
 To stop an LX servo during a move or whilst driving, call `.stop()`.
 
 For further ways to control LX servos, refer to the [LXServo Library Reference](/docs/devices/lxservo.md)
+
+
+### Connecting a HerkuleX Servo
+
+HerkuleX servos send and receive on separate wires, so they cannot use the module's 3-pin connectors. Instead, the module has a set of unpopulated pads marked `- + D RX`, which fit either a 2mm or a 0.1" pitch 4-pin header.
+
+Connect the servo's wires to these pads as follows:
+
+| Servo | Module |
+|-------|--------|
+| GND   | `-`    |
+| VDD   | `+`    |
+| RXD   | `D`    |
+| TXD   | `RX`   |
+
+:warning: A HerkuleX servo's connector has its pins in the order GND, VDD, TXD, RXD. A cable going straight from the servo's connector to the module's pads would therefore join the servo's TXD to `D`, so its TXD and RXD wires must be crossed.
+
+The `HerkuleXServo` class leaves the module's `Duplexer` sending for the whole time, as replies from the servo reach the module's RX on their own pad. For further ways to control HerkuleX servos, refer to the [HerkuleXServo Library Reference](/docs/devices/herkulex_servo.md)
 
 
 ## Restrictions
