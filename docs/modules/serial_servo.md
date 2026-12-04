@@ -75,7 +75,7 @@ receive_on_data() -> None
 receive_after_send(uart: UART) -> None
 ```
 
-`receive_after_send()` waits for the UART to finish sending, then switches to receiving in a single register write. An LX-16A can start replying about 40 microseconds after a request ends, before `receive_on_data()` called after `uart.txdone()` has finished switching.
+`receive_after_send()` waits for the UART to finish sending, then switches to receiving in a single register write. An LX-16A can start replying about 40 microseconds after a request ends, before `receive_on_data()` called after `uart.txdone()` has finished switching. Call it after `uart.write()` before anything that allocates memory, such as calling the function that reads the reply, since an allocation can start a garbage collection, which takes long enough for the reply to be missed.
 
 ### Initialising a Serial Servo
 

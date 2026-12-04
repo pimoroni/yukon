@@ -159,7 +159,7 @@ def handle_receive(uart, id=None, payload_length=None, end_ms=None):
 
 
 def receive(id, uart, duplexer, timeout, fmt=""):
-    duplexer.receive_after_send(uart)   # Switch to receive mode as soon as all data has been sent
+    duplexer.receive_after_send(uart)   # Switch to receive mode, if the caller has not already, which changes nothing if it has
 
     # Calculate how long to wait for data
     ms = int(1000.0 * timeout + 0.5)
@@ -239,6 +239,7 @@ class LXServo:
             raise ValueError("cannot detect using the broadcast ID")
 
         send(id, uart, duplexer, SERVO_ID_READ)
+        duplexer.receive_after_send(uart)   # Switch before calling receive(), as that call allocates
         try:
             received = receive(id, uart, duplexer, timeout, "B")
         except TimeoutError:
@@ -531,6 +532,7 @@ class LXServo:
         send(self.__id, self.__uart, self.__duplexer, command, fmt, *data)
 
     def __receive(self, fmt=""):
+        self.__duplexer.receive_after_send(self.__uart)   # Switch before calling receive(), as that call allocates
         return receive(self.__id, self.__uart, self.__duplexer, self.__timeout, fmt)
 
     def __message_header(self):

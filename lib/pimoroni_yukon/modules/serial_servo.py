@@ -50,8 +50,9 @@ class Duplexer:
 
         # Calculate which enable bits must change while the request is still being sent
         flip = (out[SIO_GPIO_OUT] ^ self.__receive_levels) & self.__enable_mask
-        txdone = uart.txdone
-        while not txdone():
+
+        # Wait without allocating, so a garbage collection cannot delay the switch past the reply's start
+        while not uart.txdone():
             pass
         out[SIO_GPIO_OUT_XOR] = flip    # Release the data line and connect it to RX in a single write
 

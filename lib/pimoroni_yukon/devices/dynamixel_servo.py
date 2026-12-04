@@ -31,7 +31,7 @@ def calculate_checksum(id, length, instruction, parameters):
 
 
 def receive_packet(uart, expected_id, duplexer, timeout, check_id=True):
-    duplexer.receive_after_send(uart)   # Switch to receive mode as soon as all data has been sent
+    duplexer.receive_after_send(uart)   # Switch to receive mode, if the caller has not already, which changes nothing if it has
 
     # Calculate how long to wait for data
     timeout_ms = int(1000.0 * timeout + 0.5)
@@ -232,6 +232,7 @@ class AXServo:
             raise ValueError("cannot detect using the broadcast ID")
 
         send_packet(uart, id, duplexer, AXServo.INST_PING)
+        duplexer.receive_after_send(uart)   # Switch before calling receive_packet(), as that call allocates
 
         try:
             received = receive_packet(uart, None, duplexer, timeout, check_id=False)
@@ -792,6 +793,7 @@ class AXServo:
         send_packet(self.__uart, self.__id, self.__duplexer, command, *data)
 
     def __receive(self, check_id=True):
+        self.__duplexer.receive_after_send(self.__uart)   # Switch before calling receive_packet(), as that call allocates
         return receive_packet(self.__uart, self.__id, self.__duplexer, self.__timeout, check_id)
 
     def __message_header(self):
