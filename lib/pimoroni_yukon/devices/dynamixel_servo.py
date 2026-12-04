@@ -37,10 +37,12 @@ def receive_packet(uart, expected_id, duplexer, timeout, check_id=True):
     timeout_ms = int(1000.0 * timeout + 0.5)
     start = time.ticks_ms()
     header_count = 0
+    anything_received = False
     while time.ticks_diff(time.ticks_ms(), start) < timeout_ms:
         # Check if the 0xFF, 0xFF header is still to be found. It is read a byte at a time, so a stray byte cannot misalign it
         if header_count < 2:
             if uart.any():
+                anything_received = True
                 header_count = header_count + 1 if uart.read(1)[0] == 0xFF else 0
             continue
 
@@ -75,6 +77,11 @@ def receive_packet(uart, expected_id, duplexer, timeout, check_id=True):
             return {"id": res_id, "error": res_err, "params": params}
 
     duplexer.send_on_data()             # Switch back to send mode
+
+    # Check if bytes arrived but never formed a valid reply, which returns None rather than raising
+    if anything_received:
+        return None
+
     if expected_id is None:
         raise TimeoutError("Serial servo did not reply within the expected time")
     raise TimeoutError(f"Serial servo #{expected_id} did not reply within the expected time")
@@ -231,6 +238,11 @@ class AXServo:
         except TimeoutError:
             return False
 
+        # Check if the reply was invalid, which only a bus fault would give
+        if received is None:
+            logging.warn(f"Serial Servo #{id} gave an invalid reply")
+            return False
+
         # Check if the reply came from another servo, which only a bus fault would give
         if received['id'] != id:
             logging.warn(f"Serial Servo #{id} got a reply from Serial Servo #{received['id']}")
@@ -246,11 +258,15 @@ class AXServo:
         try:
             # Wait for a Status Packet response
             # A successful response confirms the servo is online.
-            received = self.__receive(check_id=False)['id']
-            if received != self.__id:
-                raise RuntimeError(self.__message_header() + f"Incorrectly reported its ID as {received}")
+            response = self.__receive(check_id=False)
         except TimeoutError:
             raise RuntimeError(self.__message_header() + "Cannot find servo") from None
+
+        if response is None:
+            raise RuntimeError(self.__message_header() + "Gave an invalid reply")
+
+        if response['id'] != self.__id:
+            raise RuntimeError(self.__message_header() + f"Incorrectly reported its ID as {response['id']}")
 
     def change_id(self, new_id):
         """
@@ -296,6 +312,9 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.TORQUE_ENABLE, 1])
         response = self.__receive()
+        if response is None:
+            return None
+
         return response['params'][0]
 
     # Movement Control
@@ -408,6 +427,9 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.GOAL_POS, 4])
         response = self.__receive()
+        if response is None:
+            return (None, None)
+
         p = response['params']
         raw_pos = p[0] + (p[1] << 8)
         raw_speed = p[2] + (p[3] << 8)
@@ -429,6 +451,9 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.GOAL_SPEED, 2])
         response = self.__receive()
+        if response is None:
+            return None
+
         p = response['params']
         raw_speed = p[0] + (p[1] << 8)
 
@@ -440,8 +465,18 @@ class AXServo:
             raise ValueError("cannot stop all when broadcasting")
         else:
             if self.__mode == AXServo.SERVO_MODE:
+                # Read the current position, trying again if a reply is invalid, since stopping must not give up on one
+                angle = self.read_angle()
+                for attempt in range(2):
+                    if angle is not None:
+                        break
+                    angle = self.read_angle()
+
+                if angle is None:
+                    raise RuntimeError(self.__message_header() + "Gave an invalid reply")
+
                 # Make the target position be the current position
-                self.move_to(self.read_angle(), 0)
+                self.move_to(angle, 0)
                 if logging.level >= logging.LOG_INFO:
                     print(self.__message_header() + "Stop moving")
             else:
@@ -455,6 +490,9 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.LED, 1])
         response = self.__receive()
+        if response is None:
+            return None
+
         return response['params'][0]
 
     def set_led(self, value):
@@ -470,6 +508,9 @@ class AXServo:
         :return: The current servo angle between -150 and 150 degrees
         """
         pos = self.__read_angle_raw()
+        if pos is None:
+            return None
+
         degrees = __raw_to_degrees(pos)
         return degrees
 
@@ -479,6 +520,9 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.ADDR_PRESENT_POS, 2])
         response = self.__receive()
+        if response is None:
+            return None
+
         p = response['params']
         pos = p[0] + (p[1] << 8)
         return pos
@@ -489,6 +533,9 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.ADDR_PRESENT_VOLT, 1])
         response = self.__receive()
+        if response is None:
+            return None
+
         return response['params'][0] / 10.0
 
     def torque_limit(self):
@@ -497,6 +544,9 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.TORQUE_LIMIT, 2])
         response = self.__receive()
+        if response is None:
+            return None
+
         p = response['params']
         # Combine bytes (Little-Endian)
         torque_limit = p[0] + (p[1] << 8)
@@ -508,6 +558,9 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.PUNCH, 2])
         response = self.__receive()
+        if response is None:
+            return None
+
         p = response['params']
         # Combine bytes (Little-Endian)
         punch = p[0] + (p[1] << 8)
@@ -519,6 +572,9 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.ADDR_PRESENT_TEMP, 1])
         response = self.__receive()
+        if response is None:
+            return None
+
         return response['params'][0]
 
     # Limit Settings
@@ -536,6 +592,8 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.CW_ANGLE_LIMIT, 4])
         response = self.__receive()
+        if response is None:
+            return (None, None)
 
         p = response['params']
         # Combine bytes (Little-Endian)
@@ -559,6 +617,8 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.DOWN_LIMIT_VOLTAGE, 2])
         response = self.__receive()
+        if response is None:
+            return (None, None)
 
         low_v = response['params'][0] / 10.0
         high_v = response['params'][1] / 10.0
@@ -575,6 +635,9 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.TEMP_LIMIT, 1])
         response = self.__receive()
+        if response is None:
+            return None
+
         return response['params'][0]
 
     def set_angle_limits(self, lower_degrees, upper_degrees):
@@ -682,6 +745,8 @@ class AXServo:
 
         self.__send(self.INST_READ, [self.ADDR_ALARM_LED, 2])
         response = self.__receive()
+        if response is None:
+            return None
 
         return response['params'][0], response['params'][1]
 
@@ -689,7 +754,10 @@ class AXServo:
         """
         Updates LED or Shutdown behavior. Pass None to keep current.
         """
-        current_led, current_shutdown = self.fault_config()
+        current = self.fault_config()
+        if current is None:
+            raise RuntimeError(self.__message_header() + "Gave an invalid reply")
+        current_led, current_shutdown = current
 
         new_led = led_bits if led_bits is not None else current_led
         new_shutdown = shutdown_bits if shutdown_bits is not None else current_shutdown
@@ -701,6 +769,10 @@ class AXServo:
             self.__check_response(self.__receive())
 
     def __check_response(self, response):
+        # Check if the status reply to a write was invalid. The write was still sent, so this is not raised
+        if response is None:
+            return
+
         if response['error'] != 0:
             raise ValueError(f"error setting properties: {response}")
 
