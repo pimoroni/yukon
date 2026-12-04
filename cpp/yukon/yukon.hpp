@@ -143,8 +143,9 @@ namespace pimoroni {
 
     void change_logging(logging::Level logging_level);
 
-    // Add a module type to those that detection and registration recognise. first= puts it ahead of
-    // the types already known, so it takes any address it shares with them.
+    // Add a module type to those that detection and registration recognise. A type that shares an
+    // address with a known type stops the program, unless first= puts it ahead of the known types so
+    // it takes the addresses they share.
     void add_known_module(const ModuleType& module_type, bool first = false);
 
     YukonError find_slots_with(const ModuleType& module_type, SlotList& slots);
@@ -208,6 +209,8 @@ namespace pimoroni {
     YukonError verify_modules(SlotList allow_unregistered, SlotList allow_undetected,
                               SlotList allow_discrepencies, bool allow_no_modules);
     YukonError check_peripherals(SlotList allow_shared_hardware);
+    // Check if any address matches both module types
+    static bool shares_address(const ModuleType& type_a, const ModuleType& type_b);
     bool is_known_module(const ModuleType& module_type) const;
     void deselect_address();
     void select_address(uint address);

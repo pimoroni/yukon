@@ -7,6 +7,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include "hardware/adc.h"
 #include "hardware/gpio.h"
 #include "tca9555.h"
@@ -69,8 +70,10 @@ namespace pimoroni {
     logging::level = logging_level;
     clear_counts_and_readings();
 
+    // Copy the library's module types in their listed order, where the first to match an address wins
+    static_assert(std::size(KNOWN_MODULES) <= MAX_KNOWN_MODULES);
     for(const ModuleType* module_type : KNOWN_MODULES) {
-      add_known_module(*module_type);
+      known_modules[num_known_modules++] = module_type;
     }
   }
 
@@ -182,6 +185,16 @@ namespace pimoroni {
       panic("Cannot add '%s'. The list of known modules is full", module_type.NAME);
     }
 
+    // Check if a known type would take an address this type matches
+    if(!first) {
+      for(uint i = 0; i < num_known_modules; i++) {
+        if(shares_address(module_type, *known_modules[i])) {
+          panic("'%s' shares an address with '%s'. Give it a different is_module(), or add it with `first=true` to have it detected instead of '%s'",
+                module_type.NAME, known_modules[i]->NAME, known_modules[i]->NAME);
+        }
+      }
+    }
+
     if(first) {
       for(uint i = num_known_modules; i > 0; i--) {
         known_modules[i] = known_modules[i - 1];
@@ -192,6 +205,25 @@ namespace pimoroni {
       known_modules[num_known_modules] = &module_type;
     }
     num_known_modules++;
+  }
+
+  bool Yukon::shares_address(const ModuleType& type_a, const ModuleType& type_b) {
+    const ADCLevel levels[] = { ADC_LOW, ADC_HIGH, ADC_FLOAT };
+    const bool states[] = { false, true };
+    for(ADCLevel adc1 : levels) {
+      for(ADCLevel adc2 : levels) {
+        for(bool slow1 : states) {
+          for(bool slow2 : states) {
+            for(bool slow3 : states) {
+              if(type_a.is_module(adc1, adc2, slow1, slow2, slow3) && type_b.is_module(adc1, adc2, slow1, slow2, slow3)) {
+                return true;
+              }
+            }
+          }
+        }
+      }
+    }
+    return false;
   }
 
   bool Yukon::is_known_module(const ModuleType& module_type) const {
