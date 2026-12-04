@@ -31,7 +31,9 @@ def calculate_checksum(id, length, instruction, parameters):
 
 
 # Receive the reply to a packet sent with send_request(), which has already switched to receive
-def receive_packet(uart, expected_id, duplexer, timeout_ms, check_id=True):
+def receive_packet(uart, expected_id, duplexer, timeout, check_id=True):
+    # Calculate how long to wait for data
+    timeout_ms = int(1000.0 * timeout + 0.5)
     start = time.ticks_ms()
     header_count = 0
     while time.ticks_diff(time.ticks_ms(), start) < timeout_ms:
@@ -158,7 +160,7 @@ class AXServo:
     MOTOR_MODE = 1
     # Default switch from Read->Write for the servos is 500 micro-seconds, so add some
     # headroom for send and receive and mode switches from SERVO<->MOTOR.
-    DEFAULT_READ_TIMEOUT = 50.0
+    DEFAULT_READ_TIMEOUT = 0.05
 
     # Instructions for AX Servos
     INST_PING = 0x01

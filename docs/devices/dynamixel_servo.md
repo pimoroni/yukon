@@ -14,7 +14,7 @@ This is the library reference for the `AXServo` class used to drive Dynamixel AX
 BAUD_RATE = 1000000
 SERVO_MODE = 0
 MOTOR_MODE = 1
-DEFAULT_READ_TIMEOUT = 50.0
+DEFAULT_READ_TIMEOUT = 0.05
 ```
 
 ### Functions
