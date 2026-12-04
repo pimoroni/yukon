@@ -15,6 +15,12 @@ These are the micropython examples for the [Serial Servo Module for Yukon](https
   - [Move Dynamixel Servo](#move-dynamixel-servo)
   - [Drive Dynamixel Servo](#drive-dynamixel-servo)
   - [All Dynamixel Servos](#all-dynamixel-servos)
+- [Dynamixel X Servos](#dynamixel-x-servos)
+  - [Detect Dynamixel X Servo](#detect-dynamixel-x-servo)
+  - [Move Dynamixel X Servo](#move-dynamixel-x-servo)
+  - [Drive Dynamixel X Servo](#drive-dynamixel-x-servo)
+  - [All Dynamixel X Servos](#all-dynamixel-x-servos)
+  - [Calibrate Dynamixel X Servo](#calibrate-dynamixel-x-servo)
 
 
 ## LX Servos
@@ -86,3 +92,42 @@ This uses a Serial Bus Servo module connected to Slot1.
 
 Move a set of Dynamixel AX servos attached to a set of Serial Bus Servo modules connected to Slots.
 A wave pattern will be played on the attached servos.
+
+
+## Dynamixel X Servos
+
+These examples are for Dynamixel X servos from Robotis, such as the XL330-M288-T, which use Dynamixel Protocol 2.0 at a factory 57600bps. Only their TTL versions, ending in `-T`, connect to the module. X servos differ widely in the voltage they accept, so set each example's `VOLTAGE_LIMIT` to suit your servo, such as 6.0V for an XL330 or 12.0V for an XL430.
+
+
+### Detect Dynamixel X Servo
+[dynamixel_x/detect_servo.py](dynamixel_x/detect_servo.py)
+
+Detect any Dynamixel X servos that are attached to a Serial Bus Servo module connected to Slot1.
+
+
+### Move Dynamixel X Servo
+[dynamixel_x/move_servo.py](dynamixel_x/move_servo.py)
+
+Move a Dynamixel X servo between two angles with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
+
+
+### Drive Dynamixel X Servo
+[dynamixel_x/drive_servo.py](dynamixel_x/drive_servo.py)
+
+Drive a Dynamixel X servo continuously (aka wheel mode) at a speed with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
+
+
+### All Dynamixel X Servos
+[dynamixel_x/all_servos.py](dynamixel_x/all_servos.py)
+
+Move a set of Dynamixel X servos attached to a set of Serial Bus Servo modules connected to Slots.
+A wave pattern will be played on the attached servos.
+
+
+### Calibrate Dynamixel X Servo
+[dynamixel_x/calibrate_servo.py](dynamixel_x/calibrate_servo.py)
+
+Calibrate a Dynamixel X servo's angle offset with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
