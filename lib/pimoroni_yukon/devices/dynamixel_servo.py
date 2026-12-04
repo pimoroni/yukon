@@ -755,13 +755,19 @@ class AXServo:
         """
         Updates LED or Shutdown behavior. Pass None to keep current.
         """
-        current = self.fault_config()
-        if current is None:
-            raise RuntimeError(self.__message_header() + "Gave an invalid reply")
-        current_led, current_shutdown = current
+        new_led = led_bits
+        new_shutdown = shutdown_bits
 
-        new_led = led_bits if led_bits is not None else current_led
-        new_shutdown = shutdown_bits if shutdown_bits is not None else current_shutdown
+        # Check if a setting is being kept, which needs the current settings. A broadcast cannot
+        # read them, so the broadcaster always gives both
+        if new_led is None or new_shutdown is None:
+            current = self.fault_config()
+            if current is None:
+                raise RuntimeError(self.__message_header() + "Gave an invalid reply")
+            current_led, current_shutdown = current
+
+            new_led = led_bits if led_bits is not None else current_led
+            new_shutdown = shutdown_bits if shutdown_bits is not None else current_shutdown
 
         params = [self.ADDR_ALARM_LED, new_led, new_shutdown]
 
