@@ -8,12 +8,24 @@ foreach(EXAMPLE
         led_strip/single_strip
         dual_output/two_outputs
         bench_power/single_power
-        serial_servo/detect_servo
-        serial_servo/move_servo
-        serial_servo/drive_servo
-        serial_servo/all_servos
-        serial_servo/calibrate_servo)
+        serial_servo/lx/detect_servo
+        serial_servo/lx/move_servo
+        serial_servo/lx/drive_servo
+        serial_servo/lx/all_servos
+        serial_servo/lx/calibrate_servo
+        serial_servo/dynamixel/detect_servo
+        serial_servo/dynamixel/move_servo
+        serial_servo/dynamixel/drive_servo
+        serial_servo/dynamixel/all_servos)
+    # An example in a folder within its module's folder, such as serial_servo/lx, takes that folder's
+    # name as a prefix, so the examples for each servo brand get their own target names
     get_filename_component(NAME ${EXAMPLE} NAME)
+    get_filename_component(FOLDER ${EXAMPLE} DIRECTORY)
+    if(FOLDER MATCHES "/")
+        get_filename_component(SUBFOLDER ${FOLDER} NAME)
+        set(NAME ${SUBFOLDER}_${NAME})
+    endif()
+
     add_executable(yukon_${NAME} ${EXAMPLE}.cpp)
     target_link_libraries(yukon_${NAME} yukon)
     pico_enable_stdio_usb(yukon_${NAME} 1)
