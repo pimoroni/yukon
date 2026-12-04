@@ -365,7 +365,7 @@ class LXServo:
         self.__request(SERVO_MOVE_TIME_READ)
         received = self.__receive("HH")
         if received is None:
-            return (float("NAN"), float("NAN"))
+            return (None, None)
 
         angle = ((received[0] - 500) / 360) * 90
         duration = received[1] / 1000.0
@@ -410,7 +410,7 @@ class LXServo:
         self.__request(SERVO_POS_READ)
         received = self.__receive("h")  # Angle reports full 360 degree range as signed
         if received is None:
-            return float("NAN")
+            return None
 
         return ((received - 500) / 360) * 90
 
@@ -421,7 +421,7 @@ class LXServo:
         self.__request(SERVO_VIN_READ)
         received = self.__receive("H")
         if received is None:
-            return float("NAN")
+            return None
 
         return received / 1000
 
@@ -440,7 +440,7 @@ class LXServo:
         self.__request(SERVO_ANGLE_OFFSET_READ)
         received = self.__receive("b")
         if received is None:
-            return float("NAN")
+            return None
 
         return (received / 360) * 90
 
@@ -461,7 +461,7 @@ class LXServo:
         self.__request(SERVO_ANGLE_LIMIT_READ)
         received = self.__receive("HH")
         if received is None:
-            return (float("NAN"), float("NAN"))
+            return (None, None)
 
         lower_limit = ((received[0] - 500) / 360) * 90
         upper_limit = ((received[1] - 500) / 360) * 90
@@ -474,7 +474,7 @@ class LXServo:
         self.__request(SERVO_VIN_LIMIT_READ)
         received = self.__receive("HH")
         if received is None:
-            return (float("NAN"), float("NAN"))
+            return (None, None)
 
         lower_limit = received[0] / 1000
         upper_limit = received[1] / 1000
@@ -531,7 +531,7 @@ class LXServo:
         self.__request(SERVO_OR_MOTOR_MODE_READ)
         received = self.__receive("BBh")
         if received is None:
-            return (float("NAN"), float("NAN"))
+            return (None, None)
 
         mode = LXServo.MOTOR_MODE if received[0] == 1 else LXServo.SERVO_MODE
         return mode, received[2] / 1000
