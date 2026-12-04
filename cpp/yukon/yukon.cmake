@@ -9,9 +9,11 @@ if(NOT PIMORONI_PICO_PATH)
     message(FATAL_ERROR "The Yukon library needs the Pimoroni Pico libraries. Include pimoroni_pico_import.cmake first.")
 endif()
 
-if(NOT TARGET rgbled)
-    include(${PIMORONI_PICO_PATH}/drivers/rgbled/rgbled.cmake)
-endif()
+foreach(DRIVER rgbled motor encoder servo plasma)
+    if(NOT TARGET ${DRIVER})
+        include(${PIMORONI_PICO_PATH}/drivers/${DRIVER}/${DRIVER}.cmake)
+    endif()
+endforeach()
 
 set(YUKON_DRIVERS_DIR ${CMAKE_CURRENT_LIST_DIR}/../../drivers)
 
@@ -23,8 +25,15 @@ target_sources(yukon INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/logging.cpp
     ${CMAKE_CURRENT_LIST_DIR}/yukon.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/common.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/modules/bench_power.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/modules/big_motor.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/modules/dual_motor.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/modules/dual_output.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/modules/led_strip.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/mech_key.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/potentiometer.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/modules/quad_servo_direct.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/modules/quad_servo_reg.cpp
     ${YUKON_DRIVERS_DIR}/tca9555/tca9555.c
 )
 
@@ -33,4 +42,4 @@ target_include_directories(yukon INTERFACE
     ${YUKON_DRIVERS_DIR}/tca9555
 )
 
-target_link_libraries(yukon INTERFACE pico_stdlib hardware_adc hardware_i2c rgbled)
+target_link_libraries(yukon INTERFACE pico_stdlib hardware_adc hardware_i2c hardware_pwm rgbled motor encoder servo plasma)
