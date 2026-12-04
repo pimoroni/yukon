@@ -31,32 +31,51 @@ def calculate_checksum(id, length, instruction, parameters):
 
 
 def receive_packet(uart, expected_id, duplexer, timeout_ms, check_id=True):
-    wait_for_send(uart)                 # Ensure that all data has been sent
-    duplexer.receive_on_data()          # Switch to receive mode
+    duplexer.receive_after_send(uart)   # Switch to receive mode as soon as all data has been sent
 
     start = time.ticks_ms()
+    header_count = 0
     while time.ticks_diff(time.ticks_ms(), start) < timeout_ms:
-        if uart.any() >= 6:
-            # Look for header 0xFF, 0xFF
-            header = uart.read(2)
-            if header == b'\xff\xff':
-                # Read ID, Length, Error
-                status_info = uart.read(3)
-                if not status_info:
-                    return None
+        # Check if the 0xFF, 0xFF header is still to be found. It is read a byte at a time, so a stray byte cannot misalign it
+        if header_count < 2:
+            if uart.any():
+                header_count = header_count + 1 if uart.read(1)[0] == 0xFF else 0
+            continue
 
-                res_id, res_len, res_err = status_info
-                # Read parameters (if any) and Checksum
-                # Total length in packet includes Error + Params + Checksum
-                data = uart.read(res_len)
+        # Check if the ID, Length, Error and Checksum have arrived, the least that a reply holds
+        if uart.any() < 4:
+            continue
 
-                # Check for ID match and basic integrity
-                if not check_id or res_id == expected_id:
-                    duplexer.send_on_data()             # Switch back to send mode
-                    return {"id": res_id, "error": res_err, "params": list(data[:-1])}
+        # Read ID. A further 0xFF is still part of the header, since no servo uses it as an ID
+        res_id = uart.read(1)[0]
+        if res_id == 0xFF:
+            continue
+        header_count = 0
+
+        # Read Length and Error. Length counts the Error, the parameters and the Checksum
+        res_len, res_err = uart.read(2)
+        if res_len < 2:
+            continue
+
+        # Read parameters (if any) and Checksum
+        data = uart.read(res_len - 1)
+
+        # Check if the reply arrived whole and its checksum matches, discarding it if not
+        if data is None or len(data) != res_len - 1:
+            continue
+        params = list(data[:-1])
+        if data[-1] != calculate_checksum(res_id, res_len, res_err, params):
+            continue
+
+        # Check for ID match
+        if not check_id or res_id == expected_id:
+            duplexer.send_on_data()             # Switch back to send mode
+            return {"id": res_id, "error": res_err, "params": params}
 
     duplexer.send_on_data()             # Switch back to send mode
-    raise TimeoutError(f"Serial servo #{id} did not reply within the expected time")
+    if expected_id is None:
+        raise TimeoutError("Serial servo did not reply within the expected time")
+    raise TimeoutError(f"Serial servo #{expected_id} did not reply within the expected time")
 
 
 def send_packet(uart, id, duplexer, instruction, parameters=None):
