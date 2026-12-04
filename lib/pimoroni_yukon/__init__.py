@@ -375,6 +375,11 @@ class Yukon:
         return self.__detect_module(slot)
 
     def __expand_slot_list(self, slot_list):
+        # A slot object is itself a tuple, so is checked for before the list and tuple case below. A
+        # list cannot be looked up in the slot dictionary, so is left to that case
+        if not isinstance(slot_list, list) and slot_list in self.__slot_assignments:
+            return [slot_list]
+
         if isinstance(slot_list, bool):
             if slot_list:
                 return list(self.__slot_assignments.keys())
@@ -445,7 +450,35 @@ class Yukon:
 
         logging.info()  # New line
 
-    def verify_and_initialise(self, allow_unregistered=False, allow_undetected=False, allow_discrepencies=False, allow_no_modules=False):
+    def __check_peripherals(self, allow_shared_hardware):
+        allow_shared_hardware = self.__expand_slot_list(allow_shared_hardware)
+
+        # Record the slot that first claims each peripheral, so a second claim can name both. Clashes
+        # are grouped by their pair of slots, so the error lists each pair once
+        owners = {}
+        clashes = OrderedDict()
+        for slot, module in self.__slot_assignments.items():
+            if module is not None:
+                for claim in sorted(module.peripherals(slot)):
+                    if claim not in owners:
+                        owners[claim] = slot
+                        continue
+
+                    other_slot = owners[claim]
+                    pair = f"Slot{other_slot.ID} and Slot{slot.ID}"
+                    hardware = f"{claim[0]} {claim[1]}"
+
+                    # Is the clash allowed? If so, only warn about it
+                    if slot in allow_shared_hardware or other_slot in allow_shared_hardware:
+                        logging.warn(f"[Yukon] {pair} share {hardware}, which is allowed")
+                    else:
+                        clashes.setdefault(pair, []).append(hardware)
+
+        if len(clashes) > 0:
+            details = "; ".join(f"{pair} both need {', '.join(hardware)}" for pair, hardware in clashes.items())
+            raise VerificationError(f"Some registered modules need the same hardware, so cannot be used in these slots together: {details}. Please move one of each pair to another slot, or disable this check with `allow_shared_hardware=True`.")
+
+    def verify_and_initialise(self, allow_unregistered=False, allow_undetected=False, allow_discrepencies=False, allow_no_modules=False, allow_shared_hardware=False):
         if self.is_main_output_enabled():
             raise RuntimeError("Cannot verify modules whilst the main output is active")
 
@@ -454,6 +487,7 @@ class Yukon:
         logging.info("> Verifying modules")
 
         self.__verify_modules(allow_unregistered, allow_undetected, allow_discrepencies, allow_no_modules)
+        self.__check_peripherals(allow_shared_hardware)
 
         logging.info("> Initialising modules")
 

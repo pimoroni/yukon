@@ -37,13 +37,20 @@ class SerialServoModule(YukonModule):
 
         self.__baudrate = baudrate
 
+    # The UART a slot's fast pins reach, UART0 for Slots 1, 4 and 5, and UART1 for Slots 2, 3 and 6
+    @staticmethod
+    def __uart_id(slot):
+        return ((slot.ID * 4) // 8) % 2
+
+    def peripherals(self, slot):
+        return super().peripherals(slot) | {("UART", self.__uart_id(slot))}
+
     def initialise(self, slot, adc1_func, adc2_func):
         try:
             # Create the serial object
-            uart_id = ((slot.ID * 4) // 8) % 2
-            self.uart = UART(uart_id, tx=slot.FAST1, rx=slot.FAST2, baudrate=self.__baudrate)
+            self.uart = UART(self.__uart_id(slot), tx=slot.FAST1, rx=slot.FAST2, baudrate=self.__baudrate)
         except ValueError as e:
-            raise type(e)("UART perhiperal already in use. Check that a module in another slot does not share the same UART perhiperal") from None
+            raise type(e)("UART peripheral already in use. Check that a module in another slot does not share the same UART peripheral") from None
 
         self.duplexer = Duplexer(tx_to_data=slot.FAST3, rx_to_data=slot.FAST4, active_low=True)
 

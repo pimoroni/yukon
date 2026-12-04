@@ -382,7 +382,8 @@ detect_in_slot(slot: int | SLOT) -> type[YukonModule]
 verify_and_initialise(allow_unregistered: bool | int | SLOT | list | tuple,
                       allow_undetected: bool | int | SLOT | list | tuple
                       allow_discrepencies: bool | int | SLOT | list | tuple,
-                      allow_no_modules: bool) -> None
+                      allow_no_modules: bool,
+                      allow_shared_hardware: bool | int | SLOT | list | tuple) -> None
 
 # Interaction
 is_pressed(switch: int | string) -> bool

@@ -22,6 +22,7 @@ class BigMotorModule(YukonModule):
     GAIN = 80
 
     SIGNATURE = signatures.BIG_MOTOR
+    PWM_FAST_PINS = (3, 4)
 
     def __init__(self, frequency=DEFAULT_FREQUENCY,
                  encoder_pio=0, encoder_sm=0, counts_per_rev=DEFAULT_COUNTS_PER_REV,
@@ -42,6 +43,9 @@ class BigMotorModule(YukonModule):
 
         self.__init_motor = init_motor
         self.__init_encoder = init_encoder
+
+    def peripherals(self, slot):
+        return super().peripherals(slot) if self.__init_motor else set()
 
     def initialise(self, slot, adc1_func, adc2_func):
         # Store the pwm pins
