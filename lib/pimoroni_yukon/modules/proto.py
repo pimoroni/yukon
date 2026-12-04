@@ -91,4 +91,9 @@ class ProtoPotModule2(YukonModule):
     def read(self):
         from math import sqrt
         out = self.__read_adc2() / 3.3
+
+        # Check if the reading is at full scale, where the equation divides zero by zero
+        if out >= 1.0:
+            return 1.0  # The equation's limit, with the wiper at the top of the potentiometer
+
         return (-out + self.sum - sqrt((self.const_a * (out ** 2)) - (self.const_b * out) + self.const_c)) / (2 * (-out + 1))
