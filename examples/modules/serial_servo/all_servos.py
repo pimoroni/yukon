@@ -21,7 +21,7 @@ POWER_ON_DELAY = 1.0            # The time to sleep after turning on the power, 
 START_DURATION = 2.0            # The duration over which the servos will move to their starting angles
 
 # Variables
-yukon = Yukon()                 # Create a new Yukon object
+yukon = Yukon(voltage_limit=VOLTAGE_LIMIT)  # Create a new Yukon object, with a lower voltage limit set
 modules = []                    # A list to store SerialServoModule objects created later
 servos = []                     # A list to store LXServo objects created later
 phase_offset = 0                # The offset used to animate the servos
