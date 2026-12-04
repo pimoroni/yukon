@@ -14,53 +14,70 @@ https://github.com/miketeachman/micropython-i2s-examples/blob/master/examples/wa
 
 
 class WavReader:
+    # The longest format chunk, which WAVE_FORMAT_EXTENSIBLE writes
+    FORMAT_LENGTH = 40
+
     def __init__(self, file):
         self.wav_file = open(file, "rb")
-        self._parse(self.wav_file)
+        try:
+            self._parse(self.wav_file)
+        except ValueError:
+            self.wav_file.close()
+            raise
 
     def _parse(self, wav_file):
-        chunk_ID = wav_file.read(4)
-        if chunk_ID != b"RIFF":
-            raise ValueError("WAV chunk ID invalid")
-        _ = wav_file.read(4)                            # chunk_size
+        if wav_file.read(4) != b"RIFF":
+            raise ValueError("not a WAV file")
+        _ = wav_file.read(4)                            # riff_size
         if wav_file.read(4) != b"WAVE":
-            raise ValueError("WAV format invalid")
-        sub_chunk1_ID = wav_file.read(4)
-        if sub_chunk1_ID != b"fmt ":
-            raise ValueError("WAV sub chunk 1 ID invalid")
-        _ = wav_file.read(4)                            # sub_chunk1_size
-        _ = struct.unpack("<H", wav_file.read(2))[0]    # audio_format
-        num_channels = struct.unpack("<H", wav_file.read(2))[0]
+            raise ValueError("not a WAV file")
 
-        if num_channels == 1:
-            self.format = I2S.MONO
-        else:
-            self.format = I2S.STEREO
+        # Each chunk starts with an ID and a size, and its body is padded to an even length.
+        # Only the format and the samples are read. Anything else is stepped over, such as
+        # the LIST chunk an audio editor keeps its tags in
+        has_format = False
+        while True:
+            header = wav_file.read(8)
+            if len(header) < 8:
+                raise ValueError("no audio data found" if has_format else "not a WAV file")
+            chunk_id = header[:4]
+            chunk_size = struct.unpack("<I", header[4:])[0]
+            chunk_start = wav_file.tell()
 
-        self.sample_rate = struct.unpack("<I", wav_file.read(4))[0]
-        # if sample_rate != 44_100 and sample_rate != 48_000:
-        #    raise ValueError(f"WAV sample rate of {sample_rate} invalid. Only 44.1KHz or 48KHz audio are supported")
+            if chunk_id == b"fmt ":
+                self.__read_format(wav_file.read(min(chunk_size, self.FORMAT_LENGTH)))
+                has_format = True
+            elif chunk_id == b"data":
+                if not has_format:
+                    raise ValueError("not a WAV file")
+                self.offset = chunk_start
+                self.size = chunk_size
+                break
 
-        _ = struct.unpack("<I", wav_file.read(4))[0]    # byte_rate
-        _ = struct.unpack("<H", wav_file.read(2))[0]    # block_align
-        self.bits_per_sample = struct.unpack("<H", wav_file.read(2))[0]
-
-        # usually the sub chunk2 ID ("data") comes next, but
-        # some online MP3->WAV converters add
-        # binary data before "data".  So, read a fairly large
-        # block of bytes and search for "data".
-
-        binary_block = wav_file.read(200)
-        offset = binary_block.find(b"data")
-        if offset == -1:
-            raise ValueError("WAV sub chunk 2 ID not found")
-
-        self.offset = offset + 44
-
-        wav_file.seek(offset + 40)
-        self.size = struct.unpack("<I", wav_file.read(4))[0]
+            wav_file.seek(chunk_start + chunk_size + (chunk_size & 1))
 
         wav_file.seek(self.offset)
+
+    def __read_format(self, fields):
+        if len(fields) < 16:
+            raise ValueError("not a WAV file")
+        audio_format, num_channels, self.sample_rate, _, self.block_align, self.bits_per_sample = \
+            struct.unpack_from("<HHIIHH", fields)     # byte_rate unused
+
+        # WAVE_FORMAT_EXTENSIBLE carries the real format code at the start of its sub-format
+        if audio_format == 0xFFFE and len(fields) >= 26:
+            audio_format = struct.unpack_from("<H", fields, 24)[0]
+
+        # Check if the audio is PCM at a sample size machine.I2S takes, 16 or 32 bits
+        if audio_format != 1 or self.bits_per_sample not in (16, 32):
+            raise ValueError("only 16-bit or 32-bit PCM audio is supported")
+        if num_channels not in (1, 2):
+            raise ValueError("only mono or stereo audio is supported")
+
+        self.format = I2S.MONO if num_channels == 1 else I2S.STEREO
+
+        # if self.sample_rate != 44_100 and self.sample_rate != 48_000:
+        #    raise ValueError(f"WAV sample rate of {self.sample_rate} invalid. Only 44.1KHz or 48KHz audio are supported")
 
     def seek(self, pos):
         return self.wav_file.seek(pos + self.offset)
@@ -101,12 +118,15 @@ class WavPlayer:
     TONE_BITS_PER_SAMPLE = 16
     TONE_FULL_WAVES = 2
 
-    def __init__(self, id, sck_pin, ws_pin, sd_pin, amp_enable=None, ibuf_len=INTERNAL_BUFFER_LENGTH, root="/"):
+    # ibuf_ms grows the I2S ring to hold at least that many milliseconds of whatever plays, for a
+    # program whose refills can be held up. The ring is sized from the sound's byte rate as it starts
+    def __init__(self, id, sck_pin, ws_pin, sd_pin, amp_enable=None, ibuf_len=INTERNAL_BUFFER_LENGTH, root="/", ibuf_ms=None):
         self.__id = id
         self.__sck_pin = sck_pin
         self.__ws_pin = ws_pin
         self.__sd_pin = sd_pin
         self.__ibuf_len = ibuf_len
+        self.__ibuf_ms = ibuf_ms
         self.__enable = None
 
         # Manually tweak the tone amplitude for equal loudness of sine/square/triangle
@@ -138,18 +158,21 @@ class WavPlayer:
     def set_root(self, root):
         self.__root = root.rstrip("/") + "/"
 
-    def play_wav(self, wav_file, loop=False):
+    def play_wav(self, wav_file, loop=False, position=0):
         self.__stop_i2s()                                       # Stop any active playback and terminate the I2S instance
 
+        # Open and parse the WAV file, returning the necessary parameters to initialise I2S communication
         try:
-            self.__wav_file = open(self.__root + wav_file, "rb")    # Open the chosen WAV file in read-only, binary mode
+            self.__wav_file = WavReader(self.__root + wav_file)
         except OSError:
-            raise ValueError(f"'{wav_file}' not found")
+            raise ValueError(f"'{wav_file}' not found") from None
         self.__loop_wav = loop                                  # Record if the user wants the file to loop
         self.__loop_count = 0                                   # Count loops for debugging purposes
 
-        # Parse the WAV file, returning the necessary parameters to initialise I2S communication
-        self.__wav_file = WavReader(self.__root + wav_file)
+        # Is there a position() a caller kept to pick up from? Sought here before the I2S
+        # callback starts reading, so nothing races the seek
+        if position:
+            self.__wav_file.seek(position)
 
         self.__start_i2s(bits=self.__wav_file.bits_per_sample,
                          format=self.__wav_file.format,
@@ -232,12 +255,27 @@ class WavPlayer:
     def is_playing(self):
         return self.__state != WavPlayer.NONE and self.__state != WavPlayer.STOP
 
+    # How far into the current WAV's data playback has reached, in bytes, for play_wav() to
+    # pick up from later. None where no WAV is playing or paused
+    def position(self):
+        if self.__mode != WavPlayer.MODE_WAV or self.__wav_file is None:
+            return None
+        if self.__state != WavPlayer.PLAY and self.__state != WavPlayer.PAUSE:
+            return None
+        return self.__wav_file.tell()
+
     def is_paused(self):
         return self.__state == WavPlayer.PAUSE
 
     def __start_i2s(self, bits=16, format=I2S.MONO, rate=44_100, state=STOP, mode=MODE_WAV):
         import gc
         gc.collect()
+        ibuf = self.__ibuf_len
+        if self.__ibuf_ms is not None:
+            # Rounded up to whole refills, and never below the fixed length
+            byte_rate = rate * bits // 8 * (1 if format == I2S.MONO else 2)
+            wanted = byte_rate * self.__ibuf_ms // 1000
+            ibuf = max(ibuf, -(-wanted // self.WAV_BUFFER_LENGTH) * self.WAV_BUFFER_LENGTH)
         self.__audio_out = I2S(
             self.__id,
             sck=self.__sck_pin,
@@ -247,12 +285,12 @@ class WavPlayer:
             bits=bits,
             format=format,
             rate=rate,
-            ibuf=self.__ibuf_len,
+            ibuf=ibuf,
         )
 
         self.__state = state
         self.__mode = mode
-        self.__flush_count = self.__ibuf_len // self.SILENCE_BUFFER_LENGTH + 1
+        self.__flush_count = ibuf // self.SILENCE_BUFFER_LENGTH + 1
         self.__audio_out.irq(self.__i2s_callback)
         self.__audio_out.write(self.__silence_samples)
 
@@ -270,7 +308,7 @@ class WavPlayer:
         if self.__audio_out is not None:
             self.__audio_out.deinit()   # Deinit any active I2S comms
 
-        self.__state == WavPlayer.NONE  # Return to the none state
+        self.__state = WavPlayer.NONE   # Return to the none state
 
     def __i2s_callback(self, arg):
         # PLAY

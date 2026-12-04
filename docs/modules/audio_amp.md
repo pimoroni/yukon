@@ -34,6 +34,12 @@ I2S_ID = 0
 module = AudioAmpModule(I2S_ID)
 ```
 
+If your program also does work that holds it up for long stretches, such as writing to Yukon's filesystem, also give `ibuf_ms` to let the player queue more sound ahead and avoid stuttering. See the [WavPlayer](../devices/wavplayer.md#buffering) reference for details.
+
+```python
+module = AudioAmpModule(I2S_ID, ibuf_ms=100)
+```
+
 
 ## Initialising the Module
 
@@ -131,7 +137,7 @@ player: WavPlayer
 is_module(adc1_level: int, adc2_level: int, slow1: bool, slow2: bool, slow3: bool) -> bool
 
 # Initialisation
-AudioAmpModule(i2s_id: int)
+AudioAmpModule(i2s_id: int, ibuf_ms: int | None=None)
 initialise(slot: SLOT, adc1_func: Callable, adc2_func: Callable) -> None
 reset() -> None
 
