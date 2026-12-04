@@ -226,11 +226,14 @@ class AXServo:
 
         try:
             received = receive_packet(uart, None, duplexer, timeout, check_id=False)
-            if received['id'] != id:
-                raise RuntimeError(f"Serial Servo #{id} incorrectly reported its ID as {received}")
-            return True
         except TimeoutError:
             return False
+
+        # Check if the reply came from another servo, which only a bus fault would give
+        if received['id'] != id:
+            logging.warn(f"Serial Servo #{id} got a reply from Serial Servo #{received['id']}")
+            return False
+        return True
 
     def verify_id(self):
         if self.__id == self.BROADCAST_ID:
