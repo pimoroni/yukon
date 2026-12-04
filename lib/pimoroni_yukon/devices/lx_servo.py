@@ -23,6 +23,9 @@ Command = namedtuple("Command", ("value", "length"))
 FRAME_HEADER = 0x55
 FRAME_HEADER_LENGTH = 3
 FRAME_LENGTH_INDEX = 3
+FRAME_MAX_LENGTH = 7        # The largest length byte of any reply, such as SERVO_MOVE_TIME_READ's
+FRAME_GAP_US = 1000         # How long a reply can pause between bytes before it is taken to have ended
+REPLY_GAP_US = 100          # How long the bus stays quiet after a reply. A servo can miss a request sent sooner
 BAUD_RATE = 115200
 
 SERVO_MOVE_TIME_WRITE = Command(1, 7)
@@ -107,64 +110,56 @@ def wait_for_send(uart):
         pass
 
 
-def handle_receive(uart):
-    # Variables for handling received bytes
-    frame_started = False
-    header_count = 0
-    data_count = 0
-    data_length = 2
-    rx_byte = 0
-    rx_buffer = bytearray(32)
+def __find_frame(buffer, id, payload_length):
+    # Try each place in the buffer that a frame could start, oldest first
+    start = 0
+    while start + FRAME_LENGTH_INDEX < len(buffer):
+        # Check if a header starts here, followed by a length that a reply can have
+        length = buffer[start + FRAME_LENGTH_INDEX]
+        if buffer[start] != FRAME_HEADER or buffer[start + 1] != FRAME_HEADER or length < 3 or length > FRAME_MAX_LENGTH:
+            start += 1
+            continue
 
-    while uart.any() > 0:
-        rx_byte = uart.read(1)[0]   # Read the next byte
-        # print(hex(rx_byte), end=", ")
+        # Check if the rest of this frame is still to arrive
+        end = start + length + 3
+        if end > len(buffer):
+            break
 
-        # Are we outside of the frame?
-        if not frame_started:
-            # Only look for header bytes
-            if rx_byte == FRAME_HEADER:
-                header_count += 1
+        # Check if the frame is intact, from the expected servo, and carries the expected amount of data
+        frame = buffer[start:end]
+        if checksum(frame) == frame[-1] and (id is None or frame[2] == id) and (payload_length is None or length - 3 == payload_length):
+            return frame[5:-1], end
 
-                # Have to header bytes been received?
-                if header_count == 2:
-                    header_count = 0
-                    frame_started = True
-                    data_count = 1
-            else:
-                frame_started = False
-                data_count = 0
-                header_count = 0
+        start += 1
 
-        # Are we inside the frame?
-        if frame_started:
-            rx_buffer[data_count] = rx_byte  # Add the byte to the buffer
+    # Return no payload, and how many bytes from the front of the buffer can never be part of one
+    return None, start
 
-            # Extract the frame length from the data, exiting if it contradicts
-            if data_count == 3:
-                data_length = rx_buffer[data_count]
-                if data_length < 3 or data_count > 7:
-                    data_length = 2
-                    frame_started = False
 
-            data_count += 1
+def handle_receive(uart, id=None, payload_length=None, end_ms=None):
+    rx_buffer = bytearray()
+    last_us = time.ticks_us()
+    while end_ms is None or ticks_diff(end_ms, ticks_ms()) > 0:
+        # Check if any bytes are waiting, giving up once the bus has been quiet for longer than a reply can pause
+        if uart.any() == 0:
+            if time.ticks_diff(time.ticks_us(), last_us) > FRAME_GAP_US:
+                break
+            continue
 
-            # Have we reached the expected end of the received data?
-            if data_count == data_length + 3:
-                # Does the checksum we calculate match what was received?
-                if checksum(rx_buffer) == rx_buffer[data_count - 1]:
-                    # print("Checksum OK!!", end="\n\n")
-                    frame_started = False
-                    return rx_buffer[5:5 + data_length - 3]
+        # Add the waiting bytes to the buffer, and look for a reply among them
+        rx_buffer.extend(uart.read(uart.any()))
+        last_us = time.ticks_us()
+        payload, used = __find_frame(rx_buffer, id, payload_length)
+        if payload is not None:
+            return payload
 
-        time.sleep_us(100)  # Sleep enough time for another byte to have been received
+        rx_buffer = rx_buffer[used:]
 
     return None
 
 
 def receive(id, uart, duplexer, timeout, fmt=""):
-    wait_for_send(uart)                 # Ensure that all data has been sent
-    duplexer.receive_on_data()          # Switch to receive mode
+    duplexer.receive_after_send(uart)   # Switch to receive mode as soon as all data has been sent
 
     # Calculate how long to wait for data
     ms = int(1000.0 * timeout + 0.5)
@@ -179,8 +174,8 @@ def receive(id, uart, duplexer, timeout, fmt=""):
             duplexer.send_on_data()     # Switch back to send mode before throwing the error
             raise TimeoutError(f"Serial servo #{id} did not reply within the expected time")
 
-    # Handle the received data
-    data_buffer = handle_receive(uart)
+    # Handle the received data, accepting only a reply from this servo with the data the format expects
+    data_buffer = handle_receive(uart, id, struct.calcsize("<" + fmt), end_ms)
 
     # Was valid data received?
     data = None
@@ -190,6 +185,8 @@ def receive(id, uart, duplexer, timeout, fmt=""):
         # If there is only one piece of data expected, extract it
         if len(fmt) == 1:
             data = data[0]
+
+        time.sleep_us(REPLY_GAP_US)     # Hold the bus quiet after the reply's last byte, before any next request
 
     duplexer.send_on_data()             # Switch back to send mode
     return data
