@@ -21,7 +21,7 @@ POWER_ON_DELAY = 1.0            # The time to sleep after turning on the power, 
 START_DURATION = 2.0            # The duration over which the servos will move to their starting angles
 
 # Variables
-yukon = Yukon()                 # Create a new Yukon object
+yukon = Yukon(voltage_limit=VOLTAGE_LIMIT)  # Create a new Yukon object, with a lower voltage limit set
 modules = []                    # A list to store SerialServoModule objects created later
 servos = []                     # A list to store LXServo objects created later
 phase_offset = 0                # The offset used to animate the servos
@@ -36,13 +36,13 @@ def angle_from_index(index, offset=0.0):
 
 # Wrap the code in a try block, to catch any exceptions (including KeyboardInterrupt)
 try:
-    # Find out which slots of Yukon have QuadServoDirectModules attached
+    # Find out which slots of Yukon have SerialServoModules attached
     for slot in yukon.find_slots_with(SerialServoModule):
         module = SerialServoModule()        # Create a SerialServoModule object
         yukon.register_with_slot(module, slot)  # Register the SerialServoModule object with the slot
         modules.append(module)                  # Add the object to the module list
 
-    yukon.verify_and_initialise()               # Verify that QuadServo modules are attached to Yukon, and initialise them
+    yukon.verify_and_initialise()               # Verify that SerialServo modules are attached to Yukon, and initialise them
     yukon.enable_main_output()                  # Turn on power to the module slots
 
     yukon.monitored_sleep(POWER_ON_DELAY)       # Wait for serial servos to power up
