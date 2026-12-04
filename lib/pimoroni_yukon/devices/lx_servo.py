@@ -250,11 +250,14 @@ class LXServo:
         send_request(id, uart, duplexer, SERVO_ID_READ)
         try:
             received = receive(id, uart, duplexer, timeout, "B")
-            if received != id:
-                raise RuntimeError(f"Serial Servo #{id} incorrectly reported its ID as {received}")
-            return True
         except TimeoutError:
             return False
+
+        # Check if the reply was invalid, since receive() only accepts one carrying this ID
+        if received is None:
+            logging.warn(f"Serial Servo #{id} gave an invalid reply when asked for its ID")
+            return False
+        return True
 
     def verify_id(self):
         if self.__id == self.BROADCAST_ID:
@@ -263,8 +266,8 @@ class LXServo:
         self.__request(SERVO_ID_READ)
         try:
             received = self.__receive("B")
-            if received != self.__id:
-                raise RuntimeError(self.__message_header() + f"Incorrectly reported its ID as {received}")
+            if received is None:
+                raise RuntimeError(self.__message_header() + "Gave an invalid reply when asked for its ID")
         except TimeoutError:
             raise RuntimeError(self.__message_header() + "Cannot find servo") from None
 
