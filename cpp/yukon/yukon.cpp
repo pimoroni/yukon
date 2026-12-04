@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 #include "hardware/adc.h"
 #include "hardware/gpio.h"
 #include "tca9555.h"
@@ -392,7 +393,85 @@ namespace pimoroni {
     return YukonError::NONE;
   }
 
-  YukonError Yukon::verify_and_initialise(SlotList allow_unregistered, SlotList allow_undetected, SlotList allow_discrepencies, bool allow_no_modules) {
+  YukonError Yukon::check_peripherals(SlotList allow_shared_hardware) {
+    // Record the slot that first claims each peripheral, so a second claim can name both. Clashes are
+    // grouped by their pair of slots, so the error lists each pair once.
+    struct Owner {
+      PeripheralClaim claim;
+      uint slot_id;
+    };
+    struct Clash {
+      uint first_slot;
+      uint second_slot;
+      char hardware[96];
+    };
+    Owner owners[NUM_SLOTS * PeripheralClaims::MAX];
+    uint num_owners = 0;
+    Clash clashes[NUM_SLOTS * NUM_SLOTS];
+    uint num_clashes = 0;
+
+    for(const Slot* slot : SLOTS) {
+      YukonModule* module = slot_assignments[slot->ID - 1];
+      if(module == nullptr) {
+        continue;
+      }
+
+      PeripheralClaims claims;
+      module->peripherals(*slot, claims);
+      for(uint c = 0; c < claims.count; c++) {
+        const PeripheralClaim& claim = claims.claims[c];
+
+        // Has another slot already claimed this peripheral? If not, record this slot as its owner
+        uint other_slot_id = 0;
+        for(uint o = 0; o < num_owners; o++) {
+          if(owners[o].claim.number == claim.number && strcmp(owners[o].claim.name, claim.name) == 0) {
+            other_slot_id = owners[o].slot_id;
+            break;
+          }
+        }
+        if(other_slot_id == 0) {
+          owners[num_owners++] = { claim, slot->ID };
+          continue;
+        }
+
+        // Is the clash allowed? If so, only warn about it
+        if(allow_shared_hardware.contains(slot->ID) || allow_shared_hardware.contains(other_slot_id)) {
+          logging::warn("[Yukon] Slot%u and Slot%u share %s %u, which is allowed\n", other_slot_id, slot->ID, claim.name, claim.number);
+          continue;
+        }
+
+        // Add the hardware to the clash for this pair of slots, starting one if there is none yet
+        Clash* clash = nullptr;
+        for(uint k = 0; k < num_clashes; k++) {
+          if(clashes[k].first_slot == other_slot_id && clashes[k].second_slot == slot->ID) {
+            clash = &clashes[k];
+            break;
+          }
+        }
+        if(clash == nullptr) {
+          clash = &clashes[num_clashes++];
+          clash->first_slot = other_slot_id;
+          clash->second_slot = slot->ID;
+          clash->hardware[0] = '\0';
+        }
+        size_t used = strlen(clash->hardware);
+        snprintf(clash->hardware + used, sizeof(clash->hardware) - used, "%s%s %u", used > 0 ? ", " : "", claim.name, claim.number);
+      }
+    }
+
+    if(num_clashes > 0) {
+      char details[ERROR_MESSAGE_LENGTH] = {};
+      size_t used = 0;
+      for(uint k = 0; k < num_clashes && used < sizeof(details); k++) {
+        used += snprintf(details + used, sizeof(details) - used, "%sSlot%u and Slot%u both need %s", k > 0 ? "; " : "",
+                         clashes[k].first_slot, clashes[k].second_slot, clashes[k].hardware);
+      }
+      return set_error(YukonError::VERIFICATION, "Some registered modules need the same hardware, so cannot be used in these slots together: %s. Please move one of each pair to another slot, or disable this check with `allow_shared_hardware=true`.", details);
+    }
+    return YukonError::NONE;
+  }
+
+  YukonError Yukon::verify_and_initialise(SlotList allow_unregistered, SlotList allow_undetected, SlotList allow_discrepencies, bool allow_no_modules, SlotList allow_shared_hardware) {
     if(is_main_output_enabled()) {
       panic("Cannot verify modules whilst the main output is active");
     }
@@ -405,6 +484,11 @@ namespace pimoroni {
     logging::info("> Verifying modules\n");
 
     error = verify_modules(allow_unregistered, allow_undetected, allow_discrepencies, allow_no_modules);
+    if(error != YukonError::NONE) {
+      return error;
+    }
+
+    error = check_peripherals(allow_shared_hardware);
     if(error != YukonError::NONE) {
       return error;
     }

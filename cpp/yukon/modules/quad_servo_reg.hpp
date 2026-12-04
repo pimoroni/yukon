@@ -52,6 +52,7 @@ namespace pimoroni {
     QuadServoRegModule(bool init_servos = true, bool halt_on_not_pgood = false);
 
     const ModuleType& type() const override { return TYPE; }
+    uint8_t pwm_fast_pins() const override { return init_servos ? (FAST_PIN_1 | FAST_PIN_2 | FAST_PIN_3 | FAST_PIN_4) : 0; }
     void initialise(const Slot& slot, Yukon& yukon) override;
     void reset() override;
 

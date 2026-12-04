@@ -113,7 +113,7 @@ namespace pimoroni {
     };
 
   private:
-    static constexpr uint ERROR_MESSAGE_LENGTH = 384;   // Holds the longest message, from verify_modules()
+    static constexpr uint ERROR_MESSAGE_LENGTH = 384;   // Holds the longest message, about 300 characters
 
     float voltage_limit;
     float current_limit;
@@ -158,8 +158,12 @@ namespace pimoroni {
     YukonError detect_in_slot(uint slot_id, const ModuleType*& detected);
     YukonError detect_in_slot(const Slot& slot, const ModuleType*& detected);
 
+    // Verify the modules in each slot against those registered, check no two registered modules need
+    // the same hardware, such as a PWM slice, then initialise them. allow_shared_hardware= lets the
+    // slots given share hardware, with only a warning.
     YukonError verify_and_initialise(SlotList allow_unregistered = false, SlotList allow_undetected = false,
-                                     SlotList allow_discrepencies = false, bool allow_no_modules = false);
+                                     SlotList allow_discrepencies = false, bool allow_no_modules = false,
+                                     SlotList allow_shared_hardware = false);
 
     bool is_pressed(uint switch_id);
     bool is_boot_pressed();
@@ -203,6 +207,7 @@ namespace pimoroni {
     const ModuleType* detect_module(const Slot& slot);
     YukonError verify_modules(SlotList allow_unregistered, SlotList allow_undetected,
                               SlotList allow_discrepencies, bool allow_no_modules);
+    YukonError check_peripherals(SlotList allow_shared_hardware);
     bool is_known_module(const ModuleType& module_type) const;
     void deselect_address();
     void select_address(uint address);

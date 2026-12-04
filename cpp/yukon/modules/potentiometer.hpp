@@ -27,6 +27,7 @@ namespace pimoroni {
     PotModule(bool init_rgb = true);
 
     const ModuleType& type() const override { return TYPE; }
+    uint8_t pwm_fast_pins() const override { return init_rgb ? (FAST_PIN_1 | FAST_PIN_2 | FAST_PIN_3) : 0; }
     void initialise(const Slot& slot, Yukon& yukon) override;
     void reset() override;
 

@@ -59,6 +59,7 @@ namespace pimoroni {
     BenchPowerModule(bool halt_on_not_pgood = false);
 
     const ModuleType& type() const override { return TYPE; }
+    uint8_t pwm_fast_pins() const override { return FAST_PIN_2; }
     void initialise(const Slot& slot, Yukon& yukon) override;
     void reset() override;
 
