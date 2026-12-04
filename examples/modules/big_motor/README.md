@@ -11,6 +11,9 @@ These are the micropython examples for the [Big Motor + Encoder Module for Yukon
   - [Position Control](#position-control)
   - [Velocity Control](#velocity-control)
   - [Position on Velocity Control](#position-on-velocity-control)
+- [Brushless Motors (Experimental)](#brushless-motors-experimental)
+  - [Brushless Motor](#brushless-motor)
+  - [Brushless Cluster](#brushless-cluster)
 - [Tuning](#tuning)
   - [Motor Profiler](#motor-profiler)
   - [Position Tuning](#position-tuning)
@@ -59,6 +62,24 @@ This uses a Big Motor + Encoder Module connected to Slot1.
 
 Drive a motor smoothly between random positions, with velocity limits, with the help of it's attached encoder and PID control.
 This uses a Big Motor + Encoder Module connected to Slot1.
+
+
+## Brushless Motors (Experimental)
+
+These examples turn a three-phase brushless motor using three Big Motor + Encoder Modules, one per phase. They use the experimental `brushless` module, whose functions may change in future releases.
+
+### Brushless Motor
+[brushless/brushless_motor.py](brushless/brushless_motor.py)
+
+Turn a brushless motor from three Big Motor + Encoder Modules connected to Slots 1, 2 and 3.
+Each of the motor's three wires goes to the + terminal of one module, with the - terminals unused.
+
+
+### Brushless Cluster
+[brushless/brushless_cluster.py](brushless/brushless_cluster.py)
+
+Turn a brushless motor from three Big Motor + Encoder Modules connected to Slots 1, 2 and 3, using a BrushlessCluster.
+Each of the motor's three wires goes to the + terminal of one module, with the - terminals unused.
 
 
 ## Tuning

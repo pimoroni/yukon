@@ -9,8 +9,8 @@ on:
 env:
   # pimoroni/micropython cyw43-dynamic-pins, a v1.30.0 preview plus the dynamic cyw43 pin commits, matching pimoroni-pico
   MICROPYTHON_VERSION: eefe3efba1fdc918a606be7408bc769d954168d1
-  # pimoroni-pico patch/plasma-num-leds: main plus num_leds() on Plasma (PR #1169)
-  PIMORONI_PICO_VERSION: b345211b98ce3673bb50d78780e6374745ab07ee
+  # pimoroni-pico feature/brushless: main plus the experimental brushless module and the pwm module
+  PIMORONI_PICO_VERSION: 4d93acf965cf50857d62dd3198fd3d12c8c5e4ee
   WORKFLOW_VERSION: v2
 
 jobs:
