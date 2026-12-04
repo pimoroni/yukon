@@ -2,11 +2,49 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include <cmath>
+#include <cstdarg>
+#include <cstdio>
+#include "hardware/gpio.h"
+#include "tca9555.h"
 #include "common.hpp"
 #include "../conversion.hpp"
+#include "../float_repr.hpp"
+#include "../logging.hpp"
 #include "../yukon.hpp"
 
 namespace pimoroni {
+
+  void ReadingRange::clear() {
+    max = -INFINITY;
+    min = INFINITY;
+    avg = 0.0f;
+  }
+
+  void ReadingRange::add(float value) {
+    max = std::fmax(value, max);
+    min = std::fmin(value, min);
+    avg += value;
+  }
+
+  void ReadingRange::process(uint count) {
+    if(count > 0) {
+      avg /= count;
+    }
+  }
+
+  void ReadingRange::print(const char* prefix) const {
+    printf("%s_max = %s, %s_min = %s, %s_avg = %s, ", prefix, FloatRepr(max).c_str(), prefix,
+           FloatRepr(min).c_str(), prefix, FloatRepr(avg).c_str());
+  }
+
+  void print_reading(const char* name, float value) {
+    printf("%s = %s, ", name, FloatRepr(value).c_str());
+  }
+
+  void print_reading(const char* name, bool value) {
+    printf("%s = %d, ", name, value ? 1 : 0);
+  }
 
   const ModuleType YukonModule::TYPE = { "Unknown", YukonModule::is_module };
 
@@ -37,6 +75,43 @@ namespace pimoroni {
     if(!is_initialised()) {
       panic("'%s' module not initialised. Register it with Yukon, then call verify_and_initialise()", name());
     }
+  }
+
+  YukonError YukonModule::set_error(YukonError error, const char* format, ...) {
+    int length = snprintf(error_message, ERROR_MESSAGE_LENGTH, "[Slot%u '%s'] ", slot != nullptr ? slot->ID : 0, name());
+    if(length < 0 || (uint)length >= ERROR_MESSAGE_LENGTH) {
+      return error;
+    }
+    va_list args;
+    va_start(args, format);
+    vsnprintf(error_message + length, ERROR_MESSAGE_LENGTH - length, format, args);
+    va_end(args);
+    return error;
+  }
+
+  void YukonModule::warn(const char* message) const {
+    logging::warn("[Slot%u '%s'] %s\n", slot != nullptr ? slot->ID : 0, name(), message);
+  }
+
+  void YukonModule::init_slow_output(uint slow_pin, bool value) {
+    tca_gpio_set_output(slow_pin, value);
+    tca_gpio_set_config(slow_pin, true);
+  }
+
+  void YukonModule::init_slow_input(uint slow_pin) {
+    tca_gpio_set_config(slow_pin, false);
+  }
+
+  void YukonModule::init_fast_output(uint gpio, bool value) {
+    gpio_init(gpio);
+    gpio_put(gpio, value);
+    gpio_set_dir(gpio, GPIO_OUT);
+  }
+
+  void YukonModule::init_fast_input(uint gpio, bool pull_up) {
+    gpio_init(gpio);
+    gpio_set_dir(gpio, GPIO_IN);
+    gpio_set_pulls(gpio, pull_up, false);
   }
 
   float YukonModule::read_adc1(uint samples) {

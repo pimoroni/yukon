@@ -2,7 +2,19 @@
 
 A C++ library for Yukon, matching the Python library's `Yukon` class and module classes, for use with the [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk).
 
-This library is in development. It currently provides the `Yukon` class, the `YukonModule` base class, and classes for the Mechanical Key + RGB and Potentiometer + RGB modules. The other module classes, such as `BigMotorModule`, are still to come.
+This library is in development. It currently provides the `Yukon` class, the `YukonModule` base class, and classes for these modules:
+
+- Bench Power (`BenchPowerModule`)
+- Big Motor + Encoder (`BigMotorModule`)
+- Dual Motor (`DualMotorModule`)
+- Dual Switched Output (`DualOutputModule`)
+- LED Strip (`LEDStripModule`)
+- Mechanical Key + RGB (`MechKeyModule`)
+- Potentiometer + RGB (`PotModule`)
+- Quad Servo Direct (`QuadServoDirectModule`)
+- Quad Servo Regulated (`QuadServoRegModule`)
+
+The Audio Amp, Proto, Serial Servo and RM2 Wireless modules are still to come.
 
 - [Building the Examples](#building-the-examples)
 - [Using the Library in Your Own Project](#using-the-library-in-your-own-project)
@@ -66,3 +78,5 @@ Arguments that take `True` or a list of slots in Python take `true` or a list in
 Sleeps and times use the Pico SDK's types, so `monitor_until_ms()` is `monitor_until()`, taking an `absolute_time_t`.
 
 The module LEDs use the Pimoroni Pico `RGBLED` class, which applies gamma correction, so colours below full brightness appear dimmer than with the Python library's default.
+
+Lists of motors, servos and strips are reached through functions, so `module.motors[0]` in Python is `module.motors(0)` in C++, and `module.motor` is `module.motor()`. A LED Strip Module's single strip is `strip()` for NeoPixels and `dotstar_strip()` for DotStars, since the two use different driver classes.

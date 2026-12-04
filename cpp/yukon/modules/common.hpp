@@ -27,6 +27,26 @@ namespace pimoroni {
   constexpr bool IO_LOW = false;
   constexpr bool IO_HIGH = true;
 
+  // The maximum, minimum and average of one reading since the readings were last cleared. The average
+  // holds a sum until process() divides it.
+  struct ReadingRange {
+    float max;
+    float min;
+    float avg;
+
+    ReadingRange() { clear(); }
+    void clear();
+    void add(float value);
+    void process(uint count);
+
+    // Print the three values, such as "T_max = 25.0, T_min = 24.5, T_avg = 24.75, " for "T"
+    void print(const char* prefix) const;
+  };
+
+  // Print a reading in the "name = value, " form of the Python library, with a bool as 0 or 1
+  void print_reading(const char* name, float value);
+  void print_reading(const char* name, bool value);
+
   // The identity of a module class, compared by address to tell one module type from another
   struct ModuleType {
     const char* NAME;
@@ -47,14 +67,19 @@ namespace pimoroni {
     const Slot* slot = nullptr;
 
   private:
+    static constexpr uint ERROR_MESSAGE_LENGTH = 160;
+
     Yukon* yukon = nullptr;
+    char error_message[ERROR_MESSAGE_LENGTH] = {};
 
   public:
     virtual ~YukonModule() = default;
 
     // The module's type, which a derived class returns as its own static TYPE
     virtual const ModuleType& type() const = 0;
-    const char* name() const { return type().NAME; }
+
+    // The module's name, which is its type's name unless a module adds to it, as the LED Strip does
+    virtual const char* name() const { return type().NAME; }
 
     // Record the slot and the Yukon this module reads its ADCs through, then reset(). A derived class
     // that overrides this sets up its own hardware and calls this last.
@@ -78,11 +103,26 @@ namespace pimoroni {
     virtual void clear_readings() {}
 
     // The message describing the last error monitor() returned
-    virtual const char* last_error_message() const { return ""; }
+    const char* last_error_message() const { return error_message; }
 
   protected:
     // Stop the program with panic() if the module has not been initialised
     void check_initialised() const;
+
+    // Record a message for error, after the "[Slot1 'Name'] " prefix the Python library uses, and
+    // return error
+    YukonError set_error(YukonError error, const char* format, ...) __attribute__((format(printf, 3, 4)));
+
+    // Print a message after the same prefix, if the logging level is LOG_WARN or above
+    void warn(const char* message) const;
+
+    // Set a slow IO as an output at value, or as an input, as the Python library's Pin.init() does
+    static void init_slow_output(uint slow_pin, bool value);
+    static void init_slow_input(uint slow_pin);
+
+    // Set a fast IO as an output at value, or as an input with an optional pull-up
+    static void init_fast_output(uint gpio, bool value);
+    static void init_fast_input(uint gpio, bool pull_up = false);
 
     float read_adc1(uint samples = 1);
     float read_adc2(uint samples = 1);

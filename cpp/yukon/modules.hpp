@@ -3,19 +3,34 @@
 // SPDX-License-Identifier: MIT
 
 // The module classes the C++ library provides, and the order detection checks them in. Where two
-// modules could claim the same address, the one listed first is detected.
+// modules could claim the same address, the one listed first is detected. The order follows the
+// Python library's KNOWN_MODULES.
 
 #pragma once
 
 #include "modules/common.hpp"
+#include "modules/bench_power.hpp"
+#include "modules/big_motor.hpp"
+#include "modules/dual_motor.hpp"
+#include "modules/dual_output.hpp"
+#include "modules/led_strip.hpp"
 #include "modules/mech_key.hpp"
 #include "modules/potentiometer.hpp"
+#include "modules/quad_servo_direct.hpp"
+#include "modules/quad_servo_reg.hpp"
 
 namespace pimoroni {
 
   inline const ModuleType* const KNOWN_MODULES[] = {
+    &BenchPowerModule::TYPE,
+    &BigMotorModule::TYPE,
+    &DualMotorModule::TYPE,
+    &DualOutputModule::TYPE,
+    &LEDStripModule::TYPE,
     &MechKeyModule::TYPE,
     &PotModule::TYPE,
+    &QuadServoDirectModule::TYPE,
+    &QuadServoRegModule::TYPE,
   };
 
 }
