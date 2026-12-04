@@ -119,6 +119,10 @@ class SerialServoModule(YukonModule):
         super().initialise(slot, adc1_func, adc2_func)
 
     def reset(self):
+        # Let a request still being sent finish, or releasing the data line would cut it short
+        while not self.uart.txdone():
+            pass
+
         while self.uart.any():
             self.uart.read()
 
