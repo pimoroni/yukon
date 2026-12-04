@@ -2,6 +2,8 @@
 
 This is the library reference for the `LXServo` class used to drive [LX-16A](https://pimoroni.com/yukon) servos with Pimoroni Yukon's [Serial Bus Servo Module](https://pimoroni.com/yukon).
 
+A function that reads from a servo returns `None`, or `(None, None)` for one that returns two values, if the servo's reply is invalid. If the servo does not reply at all, it raises a `TimeoutError`.
+
 - [Reference](#reference)
   - [Constants](#constants)
   - [Functions](#functions)
