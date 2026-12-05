@@ -1,6 +1,6 @@
 # Big Motor Module - Micropython Examples <!-- omit in toc -->
 
-<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-15_1500x1500_crop_center.jpg" width="500">
+<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-15.jpg?width=1000" width="500">
 
 These are the micropython examples for the [Big Motor + Encoder Module for Yukon](https://shop.pimoroni.com/products/big-motor-encoder-module-for-yukon).
 
