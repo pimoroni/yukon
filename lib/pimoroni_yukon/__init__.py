@@ -686,7 +686,7 @@ class Yukon:
         return self.__shared_adc_voltage(samples)
 
     def assign_monitor_action(self, callback_function):
-        if not None and not callable(callback_function):
+        if callback_function is not None and not callable(callback_function):
             raise TypeError("callback is not callable or None")
 
         self.__monitor_action_callback = callback_function

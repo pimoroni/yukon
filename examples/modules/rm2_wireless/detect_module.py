@@ -8,7 +8,7 @@ is attached to Yukon prior to performing any wireless operations.
 """
 
 # Variables
-yukon = Yukon()                 # Create a new Yukon object, with a lower voltage limit set
+yukon = Yukon()                 # Create a new Yukon object
 module = RM2WirelessModule()    # Create a RM2WirelessModule object
 
 # Wrap the code in a try block, to catch any exceptions (including KeyboardInterrupt)

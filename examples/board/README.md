@@ -1,6 +1,6 @@
 # Yukon Micropython Board Examples <!-- omit in toc -->
 
-<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-host-front_1500x1500_crop_center.jpg" width="500">
+<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-host-front.jpg?width=1000" width="500">
 
 These are micropython examples for the Pimoroni Yukon [Host Board](https://shop.pimoroni.com/products/yukon).
 

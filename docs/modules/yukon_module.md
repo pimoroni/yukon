@@ -42,7 +42,7 @@ deregister() -> None
 reset() -> None                 # Override in child Module class
 
 # Monitoring
-assign_monitor_action(callback_function: Callable)
+assign_monitor_action(callback_function: Callable | None)
 monitor() -> None               # Override in child Module class
 get_readings() -> OrderedDict   # Override in child Module class
 get_formatted_readings(allowed: string | tuple[string] | list[string]=None,

@@ -1,6 +1,8 @@
 # Big Motor + Encoder Module - Library Reference <!-- omit in toc -->
 
-This is the library reference for the [Big Motor + Encoder Module for Yukon](https://pimoroni.com/yukon).
+<img src="https://shop.pimoroni.com/cdn/shop/files/big-motor-encoder.jpg?width=1000" width="500">
+
+This is the library reference for the [Big Motor + Encoder Module for Yukon](https://shop.pimoroni.com/products/big-motor-encoder-module-for-yukon).
 
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)
