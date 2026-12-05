@@ -1,6 +1,8 @@
 # Dual Switched Output Module - Library Reference <!-- omit in toc -->
 
-This is the library reference for the [Dual Switched Output Module for Yukon](https://pimoroni.com/yukon).
+<img src="https://shop.pimoroni.com/cdn/shop/files/dual-switched-power-output.jpg?width=1000" width="500">
+
+This is the library reference for the [Dual Switched Output Module for Yukon](https://shop.pimoroni.com/products/dual-switched-power-output-module-for-yukon).
 
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)
