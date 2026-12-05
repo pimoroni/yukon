@@ -1,8 +1,5 @@
 import time
 import math
-import bluetooth
-import btclassic
-import pad_keys
 from machine import Pin
 from pimoroni_yukon import Yukon
 from pimoroni_yukon import SLOT5 as LEFT_SLOT
@@ -11,10 +8,11 @@ from pimoroni_yukon import SLOT4 as WIRELESS_SLOT
 from pimoroni_yukon import SLOT3 as BUZZER_SLOT
 from pimoroni_yukon.modules import SerialServoModule, RM2WirelessModule
 from pimoroni_yukon.devices.lx_servo import LXServo
-from pimoroni_yukon.timing import ticks_ms, ticks_add, ticks_diff
+from pimoroni_yukon.timing import ticks_ms, ticks_add
 from pimoroni_yukon.logging import LOG_WARN
 from leg_ik import Vector3, calculate_ik_3dof, Limits, rotate_y
-from gamepad_mappings import create_8bitdo_sn30_pro_plus_xinput
+from bluetooth_controllers.connection import Connection, is_gamepad
+from bluetooth_controllers.gamepad_mappings import create_8bitdo_sn30_pro_plus_xinput
 
 """
 A showcase of Yukon as a hexapod robot, with 3 degrees of freedom per leg.
@@ -29,8 +27,9 @@ points following a tripod walking gait. The pad's right trigger sets how fast th
 plays, from standing still to full speed, so the walk is driven by hand.
 
 The first time, put the pad into pairing mode and Yukon finds it, pairs, and saves the link
-key to a file on the board. From then on switching the pad on is enough. LED A is lit whenever
-the spider tank is waiting for the pad, and it stands still while it is.
+key to a file on the board. From then on switching the pad on is enough. Hold "A" while the
+program starts to pair a different pad. LED A is lit whenever the spider tank is waiting for
+the pad, and it stands still while it is.
 
 Press "Boot/User" to exit the program, only if the buzzer is not sounding.
 If the buzzer sounds, disconnect power as soon as possible!
@@ -49,10 +48,7 @@ SERVO_ATTEMPTS = 5                  # How many times to ask a servo to identify 
 
 PAD_MAPPING = create_8bitdo_sn30_pro_plus_xinput    # The mapping function for the pad in use, see gamepad_mappings.py
 SPEED_AXIS = "R2"                   # The pad control that sets how fast the gait plays
-INQUIRY_SECONDS = 8                 # How long to look for a pad in pairing mode when none is stored
-CONNECT_TIMEOUT_MS = 20000          # How long to give a connection attempt before trying again
-RETRY_INTERVAL_MS = 5000            # How long to wait between attempts to reach a stored pad
-GAMEPAD_CLASS = 0x05                # The major device class that game pads report in an inquiry
+KEY_FILE = "/gamepad_key.txt"       # The file holding the paired pad's link key
 SUPERVISION_MS = 2000               # How long a silent pad may hold the link before it counts as gone
 
 # Servo IDs  LF  LM  LR  RF  RM  RR
@@ -104,12 +100,9 @@ right_module = SerialServoModule()         # Create the right side SerialServoMo
 wireless_module = RM2WirelessModule()      # Create a RM2WirelessModule object, which checks this is a wireless build
 buzzer = BUZZER_SLOT.FAST3                 # The pin the low voltage buzzer is attached to
 
-ble = bluetooth.BLE()                      # The Bluetooth stack, which must be active before btclassic is used
-
+connection = Connection(is_gamepad, KEY_FILE,  # Create a Connection that keeps the game pad connected
+                        supervision_ms=SUPERVISION_MS)
 pad = PAD_MAPPING()                        # The pad's controls, decoded from its reports
-known = []                                 # The addresses of the pads that have been paired with
-next_pad = 0                               # Which stored pad to page next, when more than one is stored
-last_attempt = None                        # When a stored pad was last paged
 
 coxa_servos = []                           # A list to store coxa LXServo objects created later
 femur_servos = []                          # A list to store femur LXServo objects created later
@@ -117,62 +110,9 @@ tibia_servos = []                          # A list to store tibia LXServo objec
 cycle_percent = 0                          # The percent through the walking cycle
 exited_due_to_low_voltage = True           # Record if the program exited due to low voltage (assume true to start)
 
-
-def address_text(address):
-    return ":".join("%02X" % b for b in address)
-
-
-def find_pad_in_pairing_mode():
-    """Look for a discoverable pad and return its address, or None."""
-    print("Looking for a pad in pairing mode ...")
-    btclassic.inquiry_start(INQUIRY_SECONDS)
-    while btclassic.inquiry_active():
-        time.sleep_ms(100)
-    for address, device_class, rssi, name in btclassic.inquiry_results():
-        if (device_class >> 8) & 0x1F == GAMEPAD_CLASS:
-            print("Found", name or "a pad", "at", address_text(address))
-            return address
-    print("No pad found")
-    return None
-
-
-def wait_for_connection():
-    """Wait for a connection attempt to finish, returning whether it succeeded."""
-    start = ticks_ms()
-    while btclassic.state()[0] == btclassic.STATE_CONNECTING:
-        if ticks_diff(ticks_ms(), start) > CONNECT_TIMEOUT_MS or yukon.is_boot_pressed():
-            return False
-        time.sleep_ms(50)
-    return btclassic.state()[0] == btclassic.STATE_CONNECTED
-
-
-def reach_for_pad():
-    """Take one step towards having a pad connected.
-
-    A pad switched on pages Yukon by itself, so a stored one only has to be paged when it lost
-    Yukon while staying on. A pad that has never been paired is found in pairing mode instead.
-    """
-    global known, next_pad, last_attempt
-
-    if btclassic.state()[0] == btclassic.STATE_CONNECTING:
-        return
-
-    if not known:
-        address = find_pad_in_pairing_mode()
-        # An inquiry takes seconds, in which the pad may have reached us of its own accord
-        if address is None or btclassic.state()[0] == btclassic.STATE_CONNECTED:
-            return
-        btclassic.connect(address)
-        if wait_for_connection():
-            pad_keys.save()
-            known = pad_keys.load()
-            print("Paired and saved. From now on just switch the pad on.")
-        return
-
-    if last_attempt is None or ticks_diff(ticks_ms(), last_attempt) > RETRY_INTERVAL_MS:
-        last_attempt = ticks_ms()
-        btclassic.connect(known[next_pad])
-        next_pad = (next_pad + 1) % len(known)
+# Check if the pad has the control that sets the gait's speed
+if not pad.has_axis(SPEED_AXIS):
+    raise ValueError("The pad mapping has no '%s' axis to set the gait's speed" % SPEED_AXIS)
 
 
 def make_servo(servo_id, module):
@@ -214,17 +154,9 @@ if yukon.read_input_voltage() > LOW_VOLTAGE_LEVEL:
 
         yukon.verify_and_initialise()           # Verify that the modules are attached to Yukon, and initialise them
 
-        ble.active(True)                        # Bring up the Bluetooth stack
-
-        # A pad only reports when a control moves, so a held trigger and a pad that has gone look
-        # alike. Shortening the link supervision timeout is what tells them apart, and it decides
-        # how long the gait can keep playing on the last thing it was told.
-        btclassic.supervision_timeout(SUPERVISION_MS)
-
-        known = pad_keys.load()                 # Put any saved link keys back into the stack
-        btclassic.connectable(True)             # Now let pads connect to us
-        if known:
-            print("Stored pads:", ", ".join(address_text(address) for address in known))
+        # Switch Bluetooth on, pairing a new pad if A is held. A pad only reports when a control
+        # moves, so SUPERVISION_MS decides how long the gait can keep playing on its last report.
+        connection.start(pair=yukon.is_pressed('A'))
 
         yukon.enable_main_output()              # Turn on power to the module slots
 
@@ -243,21 +175,20 @@ if yukon.read_input_voltage() > LOW_VOLTAGE_LEVEL:
         while not yukon.is_boot_pressed():
 
             # Read how fast the gait should play, standing still without a pad to ask
-            if pad.is_connected():
+            if connection.update():
                 yukon.set_led('A', False)
                 pad.update()
                 speed = pad.read_axis(SPEED_AXIS)
             else:
                 yukon.set_led('A', True)
                 pad.reset()
-                reach_for_pad()
                 speed = 0.0
 
             # Calculate how far to offset each leg target in x, y and z
             target_displacements = extent_to_displacements(SIDE_EXTENT, FORWARD_EXTENT, cycle_percent)
             target_height = math.sin(cycle_percent * math.pi * 2) * HEIGHT_EXTENT
 
-            # Go through each leg and perform their part of the walkng
+            # Go through each leg and perform their part of the walking
             for i in range(NUM_LEGS):
                 # Create a copy of the current leg's target position
                 target = Vector3(LEG_TARGETS[i].x, LEG_TARGETS[i].y, LEG_TARGETS[i].z)
@@ -311,8 +242,7 @@ if yukon.read_input_voltage() > LOW_VOLTAGE_LEVEL:
                 break           # Break out of the loop
 
     finally:
-        btclassic.disconnect()      # Leave the pad disconnected rather than holding a link to nothing
-        ble.active(False)
+        connection.stop()           # Disconnect the pad and switch Bluetooth off
 
         # Put the board back into a safe state, regardless of how the program may have ended
         yukon.reset()

@@ -15,11 +15,11 @@ HAT_DIRECTIONS = (
 )
 
 
-def _map(x, in_min, in_max, out_min, out_max):
+def __map(x, in_min, in_max, out_min, out_max):
     return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min
 
 
-def _field(report, bit_offset, width):
+def __field(report, bit_offset, width):
     """The unsigned integer held in width bits at bit_offset, little endian."""
     value = 0
     for i in range(width):
@@ -101,26 +101,26 @@ class Gamepad:
         self.__add_decoder(report_id, byte * 8 + bit, lambda r: button.set(bool(r[byte] & mask)))
 
     def register_axis(self, name, bit_offset, width, alt_name=None, deadzone=0.0, invert=False, report_id=1):
-        """A centred axis, reported as -1.0 to 1.0."""
+        """Register a centred axis, reported as -1.0 to 1.0."""
         self.__check_free(self.axes, name, alt_name)
         axis = Axis(name, alt_name, deadzone)
         self.axes.append(axis)
         full = (1 << width) - 1
         low, high = (1.0, -1.0) if invert else (-1.0, 1.0)
         self.__add_decoder(report_id, bit_offset + width - 1,
-                           lambda r: axis.set(_map(_field(r, bit_offset, width), 0, full, low, high)))
+                           lambda r: axis.set(__map(__field(r, bit_offset, width), 0, full, low, high)))
 
     def register_trigger(self, name, bit_offset, width, alt_name=None, deadzone=0.0, report_id=1):
-        """A one sided axis, reported as 0.0 to 1.0."""
+        """Register a one sided axis, reported as 0.0 to 1.0."""
         self.__check_free(self.axes, name, alt_name)
         axis = Axis(name, alt_name, deadzone)
         self.axes.append(axis)
         full = (1 << width) - 1
         self.__add_decoder(report_id, bit_offset + width - 1,
-                           lambda r: axis.set(_field(r, bit_offset, width) / full))
+                           lambda r: axis.set(__field(r, bit_offset, width) / full))
 
     def register_hat(self, bit_offset, width=4, first=1, report_id=1):
-        """A direction pad reported as a hat switch, exposed as Up, Down, Left and Right buttons.
+        """Register a direction pad reported as a hat switch, as Up, Down, Left and Right buttons.
 
         first is the value that means Up, the hat's logical minimum in its report descriptor.
         """
@@ -131,7 +131,7 @@ class Gamepad:
             self.buttons.append(directions[direction])
 
         def decode(r):
-            position = _field(r, bit_offset, width) - first
+            position = __field(r, bit_offset, width) - first
             active = HAT_DIRECTIONS[position] if 0 <= position < len(HAT_DIRECTIONS) else ()
             for direction, button in directions.items():
                 button.set(direction in active)
@@ -139,7 +139,7 @@ class Gamepad:
         self.__add_decoder(report_id, bit_offset + width - 1, decode)
 
     def register_axis_buttons(self, low_name, high_name, bit_offset, width, report_id=1):
-        """A direction pad reported as a centred axis, exposed as a button at each end."""
+        """Register a direction pad reported as a centred axis, as a button at each end."""
         for name in (low_name, high_name):
             self.__check_free(self.buttons, name, None)
         low, high = Button(low_name, None), Button(high_name, None)
@@ -147,7 +147,7 @@ class Gamepad:
         centre = (1 << width) // 2
 
         def decode(r):
-            value = _field(r, bit_offset, width)
+            value = __field(r, bit_offset, width)
             low.set(value < centre // 2)
             high.set(value >= centre + centre // 2)
 
@@ -169,6 +169,12 @@ class Gamepad:
         axis.changed_callback = changed
 
     # Reading
+
+    def has_button(self, name):
+        return self.__find(self.buttons, name) is not None
+
+    def has_axis(self, name):
+        return self.__find(self.axes, name) is not None
 
     def read_button(self, name):
         button = self.__find(self.buttons, name)

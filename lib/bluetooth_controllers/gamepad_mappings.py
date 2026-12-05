@@ -8,7 +8,7 @@
 # the Pro Controller's simple report. In Android mode (B held, "8BitDo ...") they send a compact
 # report with 8 bit axes and Android's button order. In macOS mode (A held, "Wireless Controller")
 # they send a DualShock 4 style report.
-from gamepad import Gamepad
+from bluetooth_controllers.gamepad import Gamepad
 
 
 def __register_8bitdo_xinput_buttons(pad):
@@ -27,8 +27,10 @@ def __register_8bitdo_xinput_buttons(pad):
 
 
 def __register_8bitdo_xinput(pad, stick_deadzone):
-    """The X-input layout, report id 1: four 16 bit stick axes, two 10 bit triggers each padded to
-    16, the direction pad as a hat nibble, then the buttons."""
+    """
+    The X-input layout, in report id 1. It holds four 16 bit stick axes, two 10 bit triggers each
+    padded to 16, the direction pad as a hat nibble, then the buttons.
+    """
     pad.register_axis("LX", 16, 16, deadzone=stick_deadzone)
     pad.register_axis("LY", 32, 16, deadzone=stick_deadzone, invert=True)
     pad.register_axis("RX", 48, 16, deadzone=stick_deadzone)
@@ -165,8 +167,8 @@ def create_8bitdo_lite_switch(stick_deadzone=0.1):
 def create_8bitdo_sn30_xinput():
     """The 8BitDo SN30 in its X-input mode.
 
-    The direction pad arrives on the left stick fields. The controls the pad lacks, L2, R2, the
-    stick clicks and Home, never press.
+    The direction pad arrives on the left stick fields, so this mapping has no axes. The buttons
+    the pad lacks, the stick clicks and Home, never press, and it has no L2 or R2 at all.
     """
     pad = Gamepad("8BitDo SN30 gamepad")
     __register_8bitdo_xinput_buttons(pad)
