@@ -4,6 +4,7 @@ This folder contains a collection of *Showcase* examples, that bring together co
 
 - [RC Rover](#rc-rover)
 - [Spider Tank](#spider-tank)
+- [Remote Spider Tank](#remote-spider-tank)
 - [CNC Plotter](#cnc-plotter)
 
 
@@ -15,9 +16,15 @@ This folder contains a collection of *Showcase* examples, that bring together co
 
 A showcase of Yukon as a differential drive rover. It uses two Big Motor modules, one to control the left side motors, and the other to control the right side motors.
 
-There is a LED Strip module controlling left and right strips that represent each side's speed as a colour from green -> blue -> red. Additionally, there is a proto module wired up to a buzzer to alert the user to the battery voltage getting too low, which also exposes the UART for connection to a bluetooth serial transceiver.
+There is a LED Strip module controlling left and right strips that represent each side's speed as a colour from green -> blue -> red. Additionally, there is a proto module wired up to a buzzer to alert the user to the battery voltage getting too low, and a RM2 Wireless Module for reaching the game pad.
 
-The program receives commands from the JoyBTCommander Android App and converts them to motor speeds. it also sends the voltage, current, and temperature of Yukon back to the App.
+The program is driven by a Bluetooth game pad paired straight to the board, with no phone or computer in between. The first time, put the pad into pairing mode and Yukon finds it, pairs, and saves the link key to a file on the board. From then on switching the pad on is enough. Hold "A" while the program starts to pair a different pad. LED A is lit whenever the rover is waiting for the pad, and the motors coast to a stop while it is.
+
+`rover/lib/controls.py` holds the control schemes, one function each, and the mixing that turns them into a speed per side. `triggers` uses the analogue triggers as a throttle and steers with the right stick, and is what the rover starts with. `sticks` drives with the left stick and steers with the right. The pad's Plus button swaps between them while driving, and a scheme the pad lacks the axes for is skipped. Set `PAD_MAPPING` in `main.py` to suit your pad, from those listed in [Bluetooth Controllers](/docs/bluetooth_controllers.md#supported-controllers). The rover steers only while it is moving, since it has too much ground friction to skid steer on the spot.
+
+The rover needs the `bluetooth_controllers` library, which the wireless firmware with filesystem includes. Otherwise copy [lib/bluetooth_controllers](/lib/bluetooth_controllers) to the board's `lib` directory.
+
+The wireless module goes in slot 4, though any free slot will do. The LED Strip module keeps slot 5.
 
 
 ## Spider Tank
@@ -31,6 +38,17 @@ A showcase of Yukon as a hexapod robot, with 3 degrees of freedom per leg. It us
 There is also a proto module wired up to a buzzer to alert the user to the battery voltage getting too low.
 
 The program performs inverse kinematics for each leg, with the target points following a tripod walking gait.
+
+
+## Remote Spider Tank
+
+[spidertank_remote/main.py](spidertank_remote/main.py)
+
+The same hexapod, walked by hand from a Bluetooth game pad paired straight to the board. The pad's right trigger sets how fast the gait plays, from standing still at rest to full speed pulled in, so the walk starts, slows and stops under your thumb.
+
+Pairing works as for the RC Rover, and the two share the same link key file, so a pad paired with one is paired with both. Copy `leg_ik.py` from [spidertank/lib](spidertank/lib) to the board's `lib` directory, along with the `bluetooth_controllers` library if the firmware did not include it, and set `PAD_MAPPING` in `main.py` to suit your pad.
+
+The wireless module goes in slot 4, though any slot the servo modules and buzzer are not using will do. LED A is lit whenever the spider tank is waiting for the pad, and it stands still while it is.
 
 
 ## CNC Plotter

@@ -5,6 +5,7 @@ This is the library reference for the [RM2 Wireless Module for Yukon](https://pi
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)
 - [Changing the System Clock](#changing-the-system-clock)
+- [Bluetooth Controllers](#bluetooth-controllers)
 - [Reference](#reference)
   - [Constants](#constants)
   - [Functions](#functions)
@@ -68,6 +69,11 @@ machine.freq(240_000_000)   # First, so the module picks its divider from this c
 
 yukon.verify_and_initialise()
 ```
+
+
+## Bluetooth Controllers
+
+Bluetooth game pads and keyboards can be paired straight to Yukon through this module, to drive a robot with no phone or computer in between. This is covered in its own [Bluetooth Controllers](../bluetooth_controllers.md) reference.
 
 
 ## Reference
