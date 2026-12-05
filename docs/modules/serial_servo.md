@@ -120,7 +120,7 @@ For further ways to control LX servos, refer to the [LXServo Library Reference](
 
 ## Restrictions
 
-:warning: SerialServoModule makes use of a single hardware UART to send data to and receive data from connected serial bus servos. RP2040 only has two hardware UARTs meaning that only two Serial Bus Servo modules may be used simultaneously, and the slots they are attached to must not use the same UART. Refer to the [Yukon Pinout Diagram](../yukon_pinout_diagram.png) for the slots you are using, and relocate your modules if there is a conflict.
+:warning: SerialServoModule makes use of a single hardware UART to send data to and receive data from connected serial bus servos. RP2040 only has two hardware UARTs meaning that only two Serial Bus Servo modules may be used simultaneously, and the slots they are attached to must not use the same UART. Slots 1, 4 and 5 share one UART, and Slots 2, 3 and 6 share the other. `verify_and_initialise()` will raise an error if two Serial Bus Servo modules are registered on the same UART, in which case relocate one of them.
 
 
 ## Reference

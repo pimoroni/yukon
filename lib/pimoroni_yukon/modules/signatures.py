@@ -52,6 +52,22 @@ LED_STRIP = ((ADC_LOW,), ANY_ADC, (IO_HIGH,), (IO_HIGH,), (IO_HIGH,))
 
 # | ADC1  | ADC2  | SLOW1 | SLOW2 | SLOW3 | Module               | Condition (if any)          |
 # |-------|-------|-------|-------|-------|----------------------|-----------------------------|
+# | HIGH  | FLOAT | 1     | 0     | 0     | Mechanical Key       |                             |
+MECH_KEY = ((ADC_HIGH,), (ADC_FLOAT,), (IO_HIGH,), (IO_LOW,), (IO_LOW,))
+
+# | ADC1  | ADC2  | SLOW1 | SLOW2 | SLOW3 | Module               | Condition (if any)          |
+# |-------|-------|-------|-------|-------|----------------------|-----------------------------|
+# | LOW   | LOW   | 1     | 0     | 1     | Micro SD Card        | No Card                     |
+# | LOW   | HIGH  | 1     | 0     | 1     | Micro SD Card        | Card Inserted               |
+MICRO_SD = ((ADC_LOW,), (ADC_LOW, ADC_HIGH), (IO_HIGH,), (IO_LOW,), (IO_HIGH,))
+
+# | ADC1  | ADC2  | SLOW1 | SLOW2 | SLOW3 | Module               | Condition (if any)          |
+# |-------|-------|-------|-------|-------|----------------------|-----------------------------|
+# | HIGH  | LOW   | 1     | 1     | 0     | Potentiometer + RGB  |                             |
+POTENTIOMETER = ((ADC_HIGH,), (ADC_LOW,), (IO_HIGH,), (IO_HIGH,), (IO_LOW,))
+
+# | ADC1  | ADC2  | SLOW1 | SLOW2 | SLOW3 | Module               | Condition (if any)          |
+# |-------|-------|-------|-------|-------|----------------------|-----------------------------|
 # | LOW   | HIGH  | 1     | 1     | 0     | Proto Potentiometer  | Pot in low position         |
 # | FLOAT | HIGH  | 1     | 1     | 0     | Proto Potentiometer  | Pot in middle position      |
 # | HIGH  | HIGH  | 1     | 1     | 0     | Proto Potentiometer  | Pot in high position        |

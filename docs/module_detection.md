@@ -241,25 +241,25 @@ Here is the current address list for Yukon modules produced by Pimoroni.
         <tr style="border-top: 1.5px dotted;">
             <td>HIGH</td><td>LOW</td><td>1</td><td>0</td><td>0</td><td></td><td></td>
         </tr>
-        <!-- Reserved -->
-        <tr style="background-color:rgba(128, 128, 128, 0.25);">
-            <td>HIGH</td><td>FLOAT</td><td>1</td><td>0</td><td>0</td><td>Reserved</td><td></td>
+        <!-- Mechanical Key -->
+        <tr style="background-color:rgba(252, 229, 205, 0.25);">
+            <td>HIGH</td><td>FLOAT</td><td>1</td><td>0</td><td>0</td><td>Mechanical Key</td><td></td>
         </tr>
         <!-- Serial Bus Servo -->
         <tr style="background-color:rgba(244, 204, 204, 0.25);">
             <td>HIGH</td><td>HIGH</td><td>1</td><td>0</td><td>0</td><td>Serial Bus Servo</td><td></td>
         </tr>
-        <!-- Reserved -->
-        <tr style="border-top: 2px solid; background-color:rgba(128, 128, 128, 0.25);">
-            <td>LOW</td><td>LOW</td><td>1</td><td>0</td><td>1</td><td>Reserved</td><td></td>
+        <!-- Micro SD Card -->
+        <tr style="border-top: 2px solid; background-color:rgba(217, 234, 211, 0.25);">
+            <td>LOW</td><td>LOW</td><td>1</td><td>0</td><td>1</td><td>Micro SD Card</td><td>No Card</td>
         </tr>
         <!-- RM2 Wireless -->
         <tr style="background-color:rgba(244, 204, 204, 0.25);">
             <td>LOW</td><td>FLOAT</td><td>1</td><td>0</td><td>1</td><td>RM2 Wireless</td><td></td>
         </tr>
-        <!-- Reserved -->
-        <tr style="background-color:rgba(128, 128, 128, 0.25);">
-            <td>LOW</td><td>HIGH</td><td>1</td><td>0</td><td>1</td><td>Reserved</td><td></td>
+        <!-- Micro SD Card -->
+        <tr style="background-color:rgba(217, 234, 211, 0.25);">
+            <td>LOW</td><td>HIGH</td><td>1</td><td>0</td><td>1</td><td>Micro SD Card</td><td>Card Inserted</td>
         </tr>
         <!-- Dual Switched Output -->
         <tr style="border-top: 1.5px dotted; background-color:rgba(213, 166, 189, 0.25);">
@@ -308,9 +308,9 @@ Here is the current address list for Yukon modules produced by Pimoroni.
         <tr style="background-color:rgba(162, 196, 201, 0.25);">
             <td>FLOAT</td><td>HIGH</td><td>1</td><td>1</td><td>0</td><td>Proto Potentiometer</td><td>Between Min and Max</td>
         </tr>
-        <!-- Vacant -->
-        <tr style="border-top: 1.5px dotted;">
-            <td>HIGH</td><td>LOW</td><td>1</td><td>1</td><td>0</td><td></td><td></td>
+        <!-- Potentiometer + RGB -->
+        <tr style="border-top: 1.5px dotted; background-color:rgba(217, 210, 233, 0.25);">
+            <td>HIGH</td><td>LOW</td><td>1</td><td>1</td><td>0</td><td>Potentiometer + RGB</td><td></td>
         </tr>
         <!-- Reserved -->
         <tr style="background-color:rgba(128, 128, 128, 0.25);">>
