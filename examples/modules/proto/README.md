@@ -1,6 +1,6 @@
 # Prototyping Module - Micropython Examples <!-- omit in toc -->
 
-<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-24_1500x1500_crop_center.jpg" width="500">
+<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-24.jpg?width=1000" width="500">
 
 These are the micropython examples for the [Proto Module for Yukon](https://shop.pimoroni.com/products/proto-module-for-yukon).
 

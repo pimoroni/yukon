@@ -9,7 +9,7 @@ This folder contains a collection of *Showcase* examples, that bring together co
 
 ## RC Rover
 
-<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-projects-4_1500x1500_crop_center.jpg" width="500">
+<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-projects-4.jpg?width=1000" width="500">
 
 [rover/main.py](rover/main.py)
 
@@ -22,7 +22,7 @@ The program receives commands from the JoyBTCommander Android App and converts t
 
 ## Spider Tank
 
-<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-projects-3_1500x1500_crop_center.jpg" width="500">
+<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-projects-3.jpg?width=1000" width="500">
 
 [spidertank/main.py](spidertank/main.py)
 
@@ -35,7 +35,7 @@ The program performs inverse kinematics for each leg, with the target points fol
 
 ## CNC Plotter
 
-<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-projects-7_1500x1500_crop_center.jpg" width="500">
+<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-projects-7.jpg?width=1000" width="500">
 
 [plotter/main.py](plotter/main.py)
 
