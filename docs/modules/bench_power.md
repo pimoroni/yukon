@@ -1,6 +1,8 @@
 # Bench Power Module - Library Reference <!-- omit in toc -->
 
-This is the library reference for the [Bench Power Module for Yukon](https://pimoroni.com/yukon).
+<img src="https://shop.pimoroni.com/cdn/shop/files/bench-power-step-down-dac.jpg?width=1000" width="500">
+
+This is the library reference for the [Bench Power Module for Yukon](https://shop.pimoroni.com/products/bench-power-module-for-yukon).
 
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)

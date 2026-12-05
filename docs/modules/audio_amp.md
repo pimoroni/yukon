@@ -1,6 +1,8 @@
 # Audio Amp Module - Library Reference <!-- omit in toc -->
 
-This is the library reference for the [Audio Amp Module for Yukon](https://pimoroni.com/yukon).
+<img src="https://shop.pimoroni.com/cdn/shop/files/audio-amp-mono.jpg?width=1000" width="500">
+
+This is the library reference for the [Audio Amp Module for Yukon](https://shop.pimoroni.com/products/audio-amp-module-for-yukon).
 
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)

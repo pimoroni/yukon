@@ -1,6 +1,8 @@
 # Quad Servo Regulated Module - Library Reference <!-- omit in toc -->
 
-This is the library reference for the [Quad Servo Regulated Module for Yukon](https://pimoroni.com/yukon).
+<img src="https://shop.pimoroni.com/cdn/shop/files/quad-servo-regulated.jpg?width=1000" width="500">
+
+This is the library reference for the [Quad Servo Regulated Module for Yukon](https://shop.pimoroni.com/products/quad-servo-module-for-yukon).
 
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)
