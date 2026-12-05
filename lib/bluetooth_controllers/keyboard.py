@@ -1,6 +1,7 @@
 # Turns a Bluetooth keyboard's raw HID reports, as btclassic delivers them, into key presses and
-# releases with names, and into typed characters for a US layout. Only the boot protocol report,
-# id 1 with a modifier byte, a reserved byte and six key slots, is decoded. Keyboards also send
+# releases with names, and into typed characters for a US layout. Only report id 1 is decoded, which
+# keyboards lay out like the boot protocol, a modifier byte, a reserved byte and six key slots. They
+# also send
 # a bitmap report for more than six keys and consumer and system control reports, which are
 # ignored. update() has to be called regularly to pull new reports in.
 import btclassic
