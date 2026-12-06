@@ -21,7 +21,12 @@ foreach(EXAMPLE
         serial_servo/feetech/move_servo
         serial_servo/feetech/drive_servo
         serial_servo/feetech/all_servos
-        serial_servo/feetech/calibrate_servo)
+        serial_servo/feetech/calibrate_servo
+        serial_servo/herkulex/detect_servo
+        serial_servo/herkulex/move_servo
+        serial_servo/herkulex/drive_servo
+        serial_servo/herkulex/all_servos
+        serial_servo/herkulex/calibrate_servo)
     # An example in a folder within its module's folder, such as serial_servo/lx, takes that folder's
     # name as a prefix, so the examples for each servo brand get their own target names
     get_filename_component(NAME ${EXAMPLE} NAME)
