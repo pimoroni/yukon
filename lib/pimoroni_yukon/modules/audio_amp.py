@@ -315,19 +315,10 @@ class AudioAmpModule(YukonModule):
         # Clock to low
         tca.change_output_mask(self.__chip, self.__scl_bit, 0)
 
-        """
         # Do real ACK, with checking ACK value
         self.__slow_sda.init(Pin.IN)
         tca.change_output_mask(self.__chip, self.__scl_bit, self.__scl_bit)  # Clock to high
-        ack = self.__slow_sda.value()
-        tca.change_output_mask(self.__chip, self.__scl_bit, 0)        # Clock to low
-        self.__slow_sda.init(Pin.OUT)
-        return ack
-        """
-
-        # Do real ACK, without checking value
-        self.__slow_sda.init(Pin.IN)
-        tca.change_output_mask(self.__chip, self.__scl_bit, self.__scl_bit)  # Clock to high
+        ack = not self.__slow_sda.value()                                    # The amp pulls data low to acknowledge
         tca.change_output_mask(self.__chip, self.__scl_bit, 0)        # Clock to low
         self.__slow_sda.init(Pin.OUT)
 
@@ -337,6 +328,8 @@ class AudioAmpModule(YukonModule):
         tca.change_output_mask(self.__chip, self.__scl_bit, 0)        # Clock to low
         """
 
+        return ack
+
     def __read_i2c_byte(self):
         self.__slow_sda.init(Pin.IN)
         number = 0
@@ -344,7 +337,7 @@ class AudioAmpModule(YukonModule):
         while bit > 0:
             # print(number & bit)
             tca.change_output_mask(self.__chip, self.__scl_bit, self.__scl_bit)  # Clock to high
-            if self.__slow_sda.value:
+            if self.__slow_sda.value():
                 number |= bit
             tca.change_output_mask(self.__chip, self.__scl_bit, 0)  # Clock to low
             bit >>= 1
