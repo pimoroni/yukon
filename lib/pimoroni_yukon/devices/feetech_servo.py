@@ -194,6 +194,10 @@ class STSServo:
     DEGREES_PER_POSITION = 360 / 4096
     SPEED_MAX = 3400                # Steps per second at drive_at(1.0), near an STS3215's top speed
 
+    # The ramp drive_at() gives a change of speed, in units of 100 steps per second squared. With no ramp, at 0,
+    # a drive overshoots its speed before settling
+    DRIVE_ACCELERATION = 50
+
     # Attempts at a read or ping whose reply is invalid or missing. An STS3215 replies about 24 us after a
     # request whatever its return delay, so a switch to receive that an interrupt delays can lose some or all
     # of the reply
@@ -351,18 +355,23 @@ class STSServo:
             distance = abs(position - from_sign_magnitude(start, SIGN_BIT))
             speed = min(max(int(distance / duration + 0.5), 1), self.SPEED_MAX)
 
-        # Write the acceleration (none, so the move is at one speed), goal position, goal time and goal speed
+        # Write the acceleration (none, so the move is at one speed), goal position, goal time and goal speed,
+        # then turn the torque on, so the servo heads for this goal and not the one it last had
         self.__write(ADDR_STS_ACCELERATION, "BHHH", 0, position, 0, speed)
+        self.__enable_if_disabled()
 
         if logging.level >= logging.LOG_INFO:
             print(self.__message_header() + f"Moving to {self.__position_to_angle(position)}° in {duration}s")
 
     def drive_at(self, speed):
-        self.__switch_mode(STSServo.MOTOR_MODE)
-
         speed = min(max(speed, -1.0), 1.0)
         value = int(speed * self.SPEED_MAX + (0.5 if speed >= 0 else -0.5))
-        self.__write(ADDR_GOAL_SPEED, "H", to_sign_magnitude(value, SIGN_BIT))
+
+        self.__switch_mode(STSServo.MOTOR_MODE)
+
+        # Write the speed, then turn the torque on, so the servo drives at this speed and not one a move left
+        self.__write_drive(self.DRIVE_ACCELERATION, value)
+        self.__enable_if_disabled()
 
         if logging.level >= logging.LOG_INFO:
             if value == 0:
@@ -375,7 +384,10 @@ class STSServo:
             raise ValueError("cannot stop when broadcasting")
 
         if self.__mode == STSServo.MOTOR_MODE:
-            self.drive_at(0.0)
+            self.__write_drive(0, 0)    # With no ramp, so it stops at once
+
+            if logging.level >= logging.LOG_INFO:
+                print(self.__message_header() + "Stop driving")
         else:
             # Make the goal the present position, at top speed
             position = self.__read(ADDR_PRESENT_POSITION, "H")
@@ -531,14 +543,22 @@ class STSServo:
     def __write_goal(self, position):
         self.__write(ADDR_STS_ACCELERATION, "BHHH", 0, position, 0, 0)
 
-    # Change the mode if it differs, then make sure the torque is on. The mode is in EEPROM, so the servo
-    # keeps it after power off, and each change wears the EEPROM
+    # Set the acceleration and the speed wheel mode drives at, as a signed number of steps per second
+    def __write_drive(self, acceleration, value):
+        self.__write(ADDR_STS_ACCELERATION, "B", acceleration)
+        self.__write(ADDR_GOAL_SPEED, "H", to_sign_magnitude(value, SIGN_BIT))
+
+    # Change the mode if it differs. The mode is in EEPROM, so the servo keeps it after power off, and each
+    # change wears the EEPROM. A goal written before a change is not kept, so the torque goes off for it,
+    # and the caller turns it on again once the goal for the new mode is written
     def __switch_mode(self, mode):
         if self.__id == self.BROADCAST_ID or self.__mode != mode:
+            self.disable()
             self.__write_eeprom(ADDR_STS_MODE, "B", STS_MODE_WHEEL if mode == STSServo.MOTOR_MODE else STS_MODE_POSITION)
             if self.__id != self.BROADCAST_ID:
                 self.__mode = mode
 
+    def __enable_if_disabled(self):
         if self.__id == self.BROADCAST_ID or not self.__enabled:
             self.enable()
 
