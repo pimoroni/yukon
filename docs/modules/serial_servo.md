@@ -8,6 +8,7 @@ This is the library reference for the [Serial Bus Servo Module for Yukon](https:
   - [Accessing the Serial Bus](#accessing-the-serial-bus)
   - [Initialising a Serial Servo](#initialising-a-serial-servo)
   - [Controlling a Serial Servo](#controlling-a-serial-servo)
+  - [Connecting a Feetech Servo](#connecting-a-feetech-servo)
 - [Restrictions](#restrictions)
 - [Reference](#reference)
   - [Constants](#constants)
@@ -68,11 +69,14 @@ To control whether TX or RX is connected to the common Data line of serial bus s
 The `Duplexer` has the following functions available.
 
 ```python
-Duplexer(tx_to_data: bool, rx_to_data: bool, active_low: bool=False)
+Duplexer(tx_to_data: bool, rx_to_data: bool, active_low: bool=False, uart_id: int=None)
 reset() -> None
 send_on_data() -> None
 receive_on_data() -> None
+send_then_receive(uart: UART, packet: bytes) -> None
 ```
+
+`send_then_receive()` sends a request a servo will reply to, then switches to receiving the moment the request's last stop bit has gone. An LX-16A can start replying about 40 microseconds after a request ends, and a Feetech STS3215 about 24, which leaves little time for an interrupt or a garbage collection to delay the switch. So the request goes straight into the UART's buffer with interrupts off, and the switch follows the UART's own busy flag. This needs the `Duplexer` to know its UART, which the `SerialServoModule` gives it as `uart_id`.
 
 ### Initialising a Serial Servo
 
@@ -98,7 +102,9 @@ servo = LXServo(SERVO_ID, module.uart, module.duplexer)
 # Create any additional LXServo objects here
 ```
 
-:information_source: Serial servos from the likes of Robotis, HerkuleX, FeeTech etc, can be supported by implementing similar classes that accept a `UART` and `Duplexer`.
+The library also supports Feetech STS servos, via an `STSServo` class. These are created in the same way, with the module at Feetech's baud rate, and connect to the module through a cable with two wires swapped, as described in [Connecting a Feetech Servo](#connecting-a-feetech-servo).
+
+:information_source: Serial servos from the likes of Robotis, HerkuleX etc, can be supported by implementing similar classes that accept a `UART` and `Duplexer`.
 
 
 ### Controlling a Serial Servo
@@ -116,6 +122,15 @@ LX servos also support a continuous rotation mode. To use this mode, call the `.
 To stop an LX servo during a move or whilst driving, call `.stop()`.
 
 For further ways to control LX servos, refer to the [LXServo Library Reference](/docs/devices/lxservo.md)
+
+
+### Connecting a Feetech Servo
+
+A Feetech servo's connector has its ground, power and data pins in the reverse order to the module's `- + D` connectors. A cable going straight from one to the other would therefore join the servo's data pin to the module's `-`, and its ground pin to `D`.
+
+:warning: Before plugging in a Feetech servo, swap its cable's ground and data wires at one end, so that the servo's ground reaches `-`, its power `+` and its data `D`.
+
+For further ways to control Feetech servos, refer to the [Feetech Servo Library Reference](/docs/devices/feetech_servo.md)
 
 
 ## Restrictions
