@@ -21,8 +21,8 @@ SLOT.FAST2.init(Pin.IN)
 SLOT.FAST3.init(Pin.IN)
 SLOT.FAST4.init(Pin.IN)
 SLOT.SLOW1.init(Pin.IN)
-SLOT.SLOW1.init(Pin.IN)
-SLOT.SLOW1.init(Pin.IN)
+SLOT.SLOW2.init(Pin.IN)
+SLOT.SLOW3.init(Pin.IN)
 
 # Wrap the code in a try block, to catch any exceptions (including KeyboardInterrupt)
 try:
