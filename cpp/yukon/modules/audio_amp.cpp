@@ -184,6 +184,9 @@ namespace pimoroni {
   }
 
   YukonError AudioAmpModule::monitor() {
+    // Read more of any WAV file playing, as this runs often while a program waits
+    wav_player->update();
+
     float temperature_now = read_temperature();
     if(temperature_now > TEMPERATURE_THRESHOLD) {
       return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the limit of %sC! Turning off output",

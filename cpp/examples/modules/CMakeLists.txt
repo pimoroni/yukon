@@ -1,6 +1,7 @@
 foreach(EXAMPLE
         audio_amp/tone_song
         audio_amp/wav_play
+        audio_amp/wav_play_from_sd
         mech_key/rainbow_key
         micro_sd/data_logger
         micro_sd/read_directory

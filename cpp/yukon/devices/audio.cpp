@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include "pico/stdlib.h"
 #include "hardware/clocks.h"
@@ -91,32 +92,11 @@ namespace pimoroni {
 
       if(memcmp(&wav[chunk], "fmt ", 4) == 0) {
         uint32_t length = std::min(chunk_size, FORMAT_LENGTH);
-        if(length < 16 || body + length > size) {
+        if(body + length > size) {
           logging::warn("not a WAV file\n");
           return false;
         }
-        uint16_t audio_format = read_u16(&wav[body]);
-        channels = read_u16(&wav[body + 2]);
-        sample_rate = read_u32(&wav[body + 4]);
-        wav_block_align = read_u16(&wav[body + 12]);
-        wav_bits = read_u16(&wav[body + 14]);
-
-        // WAVE_FORMAT_EXTENSIBLE carries the real format code at the start of its sub-format
-        if(audio_format == 0xFFFE && length >= 26) {
-          audio_format = read_u16(&wav[body + 24]);
-        }
-
-        // Check if the audio is PCM at a sample size the I2S output takes, 16 or 32 bits
-        if(audio_format != 1 || (wav_bits != 16 && wav_bits != 32)) {
-          logging::warn("only 16-bit or 32-bit PCM audio is supported\n");
-          return false;
-        }
-        if(channels != 1 && channels != 2) {
-          logging::warn("only mono or stereo audio is supported\n");
-          return false;
-        }
-        if(wav_block_align < channels * (wav_bits / 8)) {
-          logging::warn("not a WAV file\n");
+        if(!read_format(&wav[body], length, channels, sample_rate)) {
           return false;
         }
         has_format = true;
@@ -141,6 +121,206 @@ namespace pimoroni {
 
     start_i2s(wav_bits, sample_rate, PLAY, MODE_WAV);
     return true;
+  }
+
+  bool WavPlayer::play_wav(const char* wav_file, bool loop, uint32_t position) {
+    stop_i2s();     // Stop any active playback and terminate the I2S output
+    wav_data = nullptr;
+
+    char path[MAX_ROOT + FF_MAX_LFN + 2];
+    snprintf(path, sizeof(path), "%s%s", root, wav_file);
+    if(f_open(&file, path, FA_READ) != FR_OK) {
+      logging::warn("'%s' not found\n", wav_file);
+      return false;
+    }
+    file_open = true;
+
+    uint8_t header[FORMAT_LENGTH];
+    UINT got = 0;
+    if(f_read(&file, header, 12, &got) != FR_OK || got < 12 || memcmp(header, "RIFF", 4) != 0 || memcmp(&header[8], "WAVE", 4) != 0) {
+      logging::warn("not a WAV file\n");
+      close_file();
+      return false;
+    }
+
+    // Walk the chunks as play_wav() does for memory, reading only each chunk's ID and size, and the format
+    bool has_format = false;
+    uint16_t channels = 0;
+    uint32_t sample_rate = 0;
+    FSIZE_t chunk = 12;
+    FSIZE_t file_size = f_size(&file);
+    while(true) {
+      if(f_lseek(&file, chunk) != FR_OK || f_read(&file, header, 8, &got) != FR_OK || got < 8) {
+        logging::warn(has_format ? "no audio data found\n" : "not a WAV file\n");
+        close_file();
+        return false;
+      }
+      uint32_t chunk_size = read_u32(&header[4]);
+      FSIZE_t body = chunk + 8;
+
+      if(memcmp(header, "fmt ", 4) == 0) {
+        uint32_t length = std::min(chunk_size, FORMAT_LENGTH);
+        if(f_read(&file, header, length, &got) != FR_OK || got < length || !read_format(header, length, channels, sample_rate)) {
+          if(got < length) {
+            logging::warn("not a WAV file\n");
+          }
+          close_file();
+          return false;
+        }
+        has_format = true;
+      }
+      else if(memcmp(header, "data", 4) == 0) {
+        if(!has_format) {
+          logging::warn("not a WAV file\n");
+          close_file();
+          return false;
+        }
+        file_data_start = body;
+        uint32_t size = (uint32_t)std::min<FSIZE_t>(chunk_size, file_size - body);
+        wav_size = size - (size % wav_block_align);     // Only whole frames are read, so a loop restarts on time
+        break;
+      }
+
+      chunk = body + chunk_size + (chunk_size & 1);
+    }
+
+    if(wav_size == 0) {
+      logging::warn("no audio data found\n");
+      close_file();
+      return false;
+    }
+
+    wav_stereo = channels == 2;
+    loop_wav = loop;                // Record if the user wants the file to loop
+    loop_count = 0;                 // Count loops for debugging purposes
+
+    // Start reading from the position a caller kept, if within the audio, before the interrupt starts playing
+    position -= position % wav_block_align;
+    if(position >= wav_size) {
+      position = 0;
+    }
+    wav_position = position;
+    file_position = position;
+    f_lseek(&file, file_data_start + position);
+    stream_written = 0;
+    stream_read = 0;
+    stream_ended = false;
+    stream_starved = false;
+    read_ahead();
+
+    start_i2s(wav_bits, sample_rate, PLAY, MODE_WAV);
+    return true;
+  }
+
+  void WavPlayer::set_root(const char* root) {
+    // Keep the root with a single slash at its end, as the Python library does
+    size_t length = strlen(root);
+    while(length > 0 && root[length - 1] == '/') {
+      length--;
+    }
+    if(length > MAX_ROOT - 1) {
+      panic("root too long. Expected at most %u characters", MAX_ROOT - 1);
+    }
+    memcpy(this->root, root, length);
+    this->root[length] = '/';
+    this->root[length + 1] = '\0';
+  }
+
+  void WavPlayer::update() {
+    if(!file_open) {
+      return;
+    }
+
+    // Check if playback has finished, so the file is no longer needed
+    if(state == STOP || state == NONE) {
+      close_file();
+      return;
+    }
+
+    if(stream_starved) {
+      stream_starved = false;
+      logging::debug("WAV playback ran out of read-ahead audio. Call update() more often\n");
+    }
+
+    // Read nothing more once the audio is being stopped
+    if(state != FLUSH) {
+      read_ahead();
+    }
+  }
+
+  void WavPlayer::read_ahead() {
+    // Read until the stream buffer is full, or to the end of the audio
+    while(!stream_ended) {
+      uint32_t space = STREAM_BYTES - (stream_written - stream_read);
+      if(space == 0) {
+        break;
+      }
+
+      // Check if the end of the audio has been read, so it either starts again or ends here
+      if(file_position >= wav_size) {
+        if(loop_wav) {
+          f_lseek(&file, file_data_start);
+          file_position = 0;
+          continue;
+        }
+        stream_ended = true;
+        break;
+      }
+
+      // Read as much as fits before the end of the buffer, then continue from its start
+      uint32_t start = stream_written & (STREAM_BYTES - 1);
+      uint32_t length = std::min<uint32_t>({ space, STREAM_BYTES - start, wav_size - file_position });
+      UINT got = 0;
+      if(f_read(&file, &stream[start], length, &got) != FR_OK || got == 0) {
+        logging::warn("could not read the WAV file\n");
+        stream_ended = true;      // Play out what has been read
+        break;
+      }
+      file_position += got;
+
+      // Write the audio before counting it, so the interrupt never plays bytes not yet read
+      __compiler_memory_barrier();
+      stream_written = stream_written + got;
+    }
+  }
+
+  bool WavPlayer::read_format(const uint8_t* format, uint32_t length, uint16_t& channels, uint32_t& sample_rate) {
+    if(length < 16) {
+      logging::warn("not a WAV file\n");
+      return false;
+    }
+    uint16_t audio_format = read_u16(&format[0]);
+    channels = read_u16(&format[2]);
+    sample_rate = read_u32(&format[4]);
+    wav_block_align = read_u16(&format[12]);
+    wav_bits = read_u16(&format[14]);
+
+    // WAVE_FORMAT_EXTENSIBLE carries the real format code at the start of its sub-format
+    if(audio_format == 0xFFFE && length >= 26) {
+      audio_format = read_u16(&format[24]);
+    }
+
+    // Check if the audio is PCM at a sample size the I2S output takes, 16 or 32 bits
+    if(audio_format != 1 || (wav_bits != 16 && wav_bits != 32)) {
+      logging::warn("only 16-bit or 32-bit PCM audio is supported\n");
+      return false;
+    }
+    if(channels != 1 && channels != 2) {
+      logging::warn("only mono or stereo audio is supported\n");
+      return false;
+    }
+    if(wav_block_align < channels * (wav_bits / 8)) {
+      logging::warn("not a WAV file\n");
+      return false;
+    }
+    return true;
+  }
+
+  void WavPlayer::close_file() {
+    if(file_open) {
+      file_open = false;
+      f_close(&file);
+    }
   }
 
   void WavPlayer::play_tone(float frequency, float amplitude, uint8_t shape) {
@@ -230,7 +410,7 @@ namespace pimoroni {
   }
 
   std::optional<uint32_t> WavPlayer::position() const {
-    if(mode != MODE_WAV || wav_data == nullptr || (state != PLAY && state != PAUSE)) {
+    if(mode != MODE_WAV || (wav_data == nullptr && !file_open) || (state != PLAY && state != PAUSE)) {
       return std::nullopt;
     }
     return wav_position;
@@ -367,13 +547,22 @@ namespace pimoroni {
     }
 
     state = NONE;               // Return to the none state
+    close_file();
   }
 
   void WavPlayer::fill(uint32_t* buffer) {
     switch(state) {
     case PLAY:
       if(mode == MODE_WAV) {
-        fill_wav(buffer);
+        if(file_open) {
+          fill_wav_stream(buffer);
+        }
+        else if(wav_data != nullptr) {
+          fill_wav(buffer);
+        }
+        else {
+          fill_silence(buffer, 0);
+        }
       }
       else {
         fill_tone(buffer, true);
@@ -433,6 +622,59 @@ namespace pimoroni {
       }
       position += wav_block_align;
     }
+    wav_position = position;
+  }
+
+  void WavPlayer::fill_wav_stream(uint32_t* buffer) {
+    uint words_per_frame = wav_bits == 16 ? 1 : 2;
+    uint frame_bytes = words_per_frame * (wav_stereo ? 4 : 2);
+    uint word = 0;
+    uint32_t position = wav_position;
+    uint32_t read = stream_read;
+    uint32_t written = stream_written;
+    __compiler_memory_barrier();    // Count the audio waiting before reading it
+
+    while(word < BUFFER_WORDS) {
+      // Check if the read-ahead has run out, so the WAV either ends here or waits for update()
+      if(written - read < wav_block_align) {
+        fill_silence(buffer, word);
+        if(stream_ended) {
+          state = FLUSH;        // Enter the flush state on the next refill
+        }
+        else {
+          stream_starved = true;
+        }
+        break;
+      }
+
+      // Copy the frame's samples out of the stream, which a frame may wrap around the end of
+      uint8_t frame[8];
+      for(uint i = 0; i < frame_bytes; i++) {
+        frame[i] = stream[(read + i) & (STREAM_BYTES - 1)];
+      }
+
+      if(words_per_frame == 1) {
+        int16_t left = (int16_t)read_u16(frame);
+        int16_t right = wav_stereo ? (int16_t)read_u16(&frame[2]) : left;
+        buffer[word++] = frame_word(left, right);
+      }
+      else {
+        uint32_t left = read_u32(frame);
+        buffer[word++] = left;
+        buffer[word++] = wav_stereo ? read_u32(&frame[4]) : left;
+      }
+      read += wav_block_align;
+
+      // Follow update() back to the start of the audio when it loops
+      position += wav_block_align;
+      if(position >= wav_size && loop_wav) {
+        position = 0;
+        loop_count++;
+      }
+    }
+
+    __compiler_memory_barrier();    // Finish reading the audio before freeing its space
+    stream_read = read;
     wav_position = position;
   }
 
