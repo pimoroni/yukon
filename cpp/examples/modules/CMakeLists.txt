@@ -1,4 +1,6 @@
 foreach(EXAMPLE
+        audio_amp/tone_song
+        audio_amp/wav_play
         mech_key/rainbow_key
         potentiometer/rainbow_pot
         proto/buzzer
@@ -46,3 +48,7 @@ foreach(EXAMPLE
     pico_enable_stdio_usb(yukon_${NAME} 1)
     pico_add_extra_outputs(yukon_${NAME})
 endforeach()
+
+# Build the Python example's WAV files into wav_play, finding them through the include path
+target_sources(yukon_wav_play PRIVATE audio_amp/wav_files.S)
+target_include_directories(yukon_wav_play PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../../../examples/modules/audio_amp)

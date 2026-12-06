@@ -9,6 +9,7 @@
 #pragma once
 
 #include "modules/common.hpp"
+#include "modules/audio_amp.hpp"
 #include "modules/bench_power.hpp"
 #include "modules/big_motor.hpp"
 #include "modules/dual_motor.hpp"
@@ -24,6 +25,7 @@
 namespace pimoroni {
 
   inline const ModuleType* const KNOWN_MODULES[] = {
+    &AudioAmpModule::TYPE,
     &BenchPowerModule::TYPE,
     &BigMotorModule::TYPE,
     &DualMotorModule::TYPE,

@@ -25,6 +25,7 @@ target_sources(yukon INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/logging.cpp
     ${CMAKE_CURRENT_LIST_DIR}/yukon.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/common.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/modules/audio_amp.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/bench_power.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/big_motor.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/dual_motor.cpp
@@ -36,6 +37,7 @@ target_sources(yukon INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/modules/quad_servo_direct.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/quad_servo_reg.cpp
     ${CMAKE_CURRENT_LIST_DIR}/modules/serial_servo.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/devices/audio.cpp
     ${CMAKE_CURRENT_LIST_DIR}/devices/lx_servo.cpp
     ${CMAKE_CURRENT_LIST_DIR}/devices/dynamixel_servo.cpp
     ${CMAKE_CURRENT_LIST_DIR}/devices/dynamixel_x_servo.cpp
@@ -49,4 +51,6 @@ target_include_directories(yukon INTERFACE
     ${YUKON_DRIVERS_DIR}/tca9555
 )
 
-target_link_libraries(yukon INTERFACE pico_stdlib hardware_adc hardware_i2c hardware_pwm hardware_uart rgbled motor encoder servo plasma)
+pico_generate_pio_header(yukon ${CMAKE_CURRENT_LIST_DIR}/devices/audio_i2s.pio)
+
+target_link_libraries(yukon INTERFACE pico_stdlib hardware_adc hardware_clocks hardware_dma hardware_i2c hardware_irq hardware_pio hardware_pwm hardware_uart rgbled motor encoder servo plasma)

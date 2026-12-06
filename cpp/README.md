@@ -4,6 +4,7 @@ A C++ library for Yukon, matching the Python library's `Yukon` class and module 
 
 This library is in development. It currently provides the `Yukon` class, the `YukonModule` base class, and classes for these modules:
 
+- Audio Amp (`AudioAmpModule`), with `WavPlayer` in `devices/audio.hpp`
 - Bench Power (`BenchPowerModule`)
 - Big Motor + Encoder (`BigMotorModule`)
 - Dual Motor (`DualMotorModule`)
@@ -16,7 +17,7 @@ This library is in development. It currently provides the `Yukon` class, the `Yu
 - Quad Servo Regulated (`QuadServoRegModule`)
 - Serial Bus Servo (`SerialServoModule`), with `LXServo` and `LXServoBroadcaster` for LX servos in `devices/lx_servo.hpp`, `AXServo` and `AXServoBroadcaster` for Dynamixel AX servos in `devices/dynamixel_servo.hpp`, `XServo` and `XServoBroadcaster` for Dynamixel X servos in `devices/dynamixel_x_servo.hpp`, `STSServo` and `STSServoBroadcaster` for Feetech STS servos in `devices/feetech_servo.hpp`, and `HerkuleXServo` and `HerkuleXServoBroadcaster` for HerkuleX servos in `devices/herkulex_servo.hpp`
 
-The Audio Amp and RM2 Wireless modules are still to come.
+The RM2 Wireless module is still to come.
 
 - [Building the Examples](#building-the-examples)
 - [Using the Library in Your Own Project](#using-the-library-in-your-own-project)
@@ -84,3 +85,5 @@ The module LEDs use the Pimoroni Pico `RGBLED` class, which applies gamma correc
 Lists of motors, servos and strips are reached through functions, so `module.motors[0]` in Python is `module.motors(0)` in C++, and `module.motor` is `module.motor()`. A LED Strip Module's single strip is `strip()` for NeoPixels and `dotstar_strip()` for DotStars, since the two use different driver classes.
 
 An `LXServo`, `AXServo`, `XServo`, `STSServo` or `HerkuleXServo` is created with `module.uart()` and `module.duplexer()`, then `init()` checks that the servo replies, which the Python library does when the object is created. `init()` returns `false` if the servo did not reply. A read that gets no valid reply returns an empty `std::optional`, where the Python library raises a `TimeoutError` or returns `None` or `nan`. An `AXServo`, `XServo` or `STSServo` write returns `false` where the Python library raises, when the servo did not reply or reported an error. Create the module with `SerialServoModule module(AXServo::BAUD_RATE)` for Dynamixel AX servos, `XServo::BAUD_RATE` for Dynamixel X servos, or `STSServo::BAUD_RATE` for Feetech servos.
+
+An `AudioAmpModule` takes the PIO and state machine to play audio with, such as `AudioAmpModule amp(0, 0)`, where the Python library takes an I2S ID. Its player is `amp.player()`. As the C++ library has no filesystem, `play_wav()` plays a whole WAV file held in memory, such as one built into the program, the way the `wav_play` example builds in its two files. `play_tone()` takes its shapes as flags, so a sine and square mix is `WavPlayer::TONE_SINE | WavPlayer::TONE_SQUARE`.
