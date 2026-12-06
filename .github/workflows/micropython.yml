@@ -140,6 +140,13 @@ jobs:
       working-directory: micropython
       run: git apply "${{env.FIRMWARE_DIR}}/yukon_expander.patch"
 
+    # HACK: Patch a table-driven CRC7 into the frozen SD card driver, as computing it bit by bit
+    # slows card reads enough to break up WAV playback
+    - name: "HACK: SD Card CRC7 Table Patch"
+      shell: bash
+      working-directory: micropython/lib/micropython-lib
+      run: git apply "${{env.FIRMWARE_DIR}}/sdcard_crc7.patch"
+
     - name: Install Arm GNU Toolchain (arm-none-eabi-gcc)
       uses: carlosperate/arm-none-eabi-gcc-action@v1
       with:
