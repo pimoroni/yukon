@@ -1,2 +1,7 @@
+add_executable(yukon_boilerplate boilerplate.cpp)
+target_link_libraries(yukon_boilerplate yukon)
+pico_enable_stdio_usb(yukon_boilerplate 1)
+pico_add_extra_outputs(yukon_boilerplate)
+
 add_subdirectory(board)
 add_subdirectory(modules)

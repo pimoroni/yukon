@@ -1,4 +1,4 @@
-foreach(EXAMPLE read_internals monitor_internals)
+foreach(EXAMPLE blink_led read_buttons read_slot read_internals monitor_internals)
     add_executable(yukon_${EXAMPLE} ${EXAMPLE}.cpp)
     target_link_libraries(yukon_${EXAMPLE} yukon)
     pico_enable_stdio_usb(yukon_${EXAMPLE} 1)
