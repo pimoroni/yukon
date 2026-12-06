@@ -10,7 +10,6 @@ Play wave files from the card in a Micro SD Card Module connected to Slot1, out 
 Module connected to Slot2. A Potentiometer + RGB Module connected to Slot3 sets the volume, with its
 LED going from green to red as the volume rises.
 You will need to copy the files "ahoy.wav" and "bye.wav" over to the root of your card.
-Use mono files for your own sounds, as stereo needs more than the card can be read at.
 
 Press "A" to start the first WAV file, or stop if anything is already playing.
 Press "B" to start the second WAV file, or stop if anything is already playing.

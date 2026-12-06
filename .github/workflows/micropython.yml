@@ -140,12 +140,12 @@ jobs:
       working-directory: micropython
       run: git apply "${{env.FIRMWARE_DIR}}/yukon_expander.patch"
 
-    # HACK: Patch a table-driven CRC7 into the frozen SD card driver, as computing it bit by bit
-    # slows card reads enough to break up WAV playback
-    - name: "HACK: SD Card CRC7 Table Patch"
+    # HACK: Speed up the frozen SD card driver's reads, with a table-driven CRC7 and polling for
+    # each block before sleeping, as its reads are otherwise too slow for WAV playback
+    - name: "HACK: SD Card Read Speed Patch"
       shell: bash
       working-directory: micropython/lib/micropython-lib
-      run: git apply "${{env.FIRMWARE_DIR}}/sdcard_crc7.patch"
+      run: git apply "${{env.FIRMWARE_DIR}}/sdcard_read_speed.patch"
 
     - name: Install Arm GNU Toolchain (arm-none-eabi-gcc)
       uses: carlosperate/arm-none-eabi-gcc-action@v1
