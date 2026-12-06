@@ -15,6 +15,12 @@ These are the micropython examples for the [Serial Servo Module for Yukon](https
   - [Move Dynamixel Servo](#move-dynamixel-servo)
   - [Drive Dynamixel Servo](#drive-dynamixel-servo)
   - [All Dynamixel Servos](#all-dynamixel-servos)
+- [Feetech Servos](#feetech-servos)
+  - [Detect Feetech Servo](#detect-feetech-servo)
+  - [Move Feetech Servo](#move-feetech-servo)
+  - [Drive Feetech Servo](#drive-feetech-servo)
+  - [All Feetech Servos](#all-feetech-servos)
+  - [Calibrate Feetech Servo](#calibrate-feetech-servo)
 
 
 ## LX Servos
@@ -86,3 +92,42 @@ This uses a Serial Bus Servo module connected to Slot1.
 
 Move a set of Dynamixel AX servos attached to a set of Serial Bus Servo modules connected to Slots.
 A wave pattern will be played on the attached servos.
+
+
+## Feetech Servos
+
+These examples are for Feetech STS servos, such as the STS3215 and STS3032. They communicate at 1Mbps, so each creates its `SerialServoModule` at that baud rate. Their connectors have their pins in the reverse order to the module's, so swap the cable's ground and data wires first, as described in [Connecting a Feetech Servo](/docs/modules/serial_servo.md#connecting-a-feetech-servo). Feetech sell STS servos for different supplies, so set each example's `VOLTAGE_LIMIT` to suit your servo.
+
+
+### Detect Feetech Servo
+[feetech/detect_servo.py](feetech/detect_servo.py)
+
+Detect any Feetech STS servos that are attached to a Serial Bus Servo module connected to Slot1.
+
+
+### Move Feetech Servo
+[feetech/move_servo.py](feetech/move_servo.py)
+
+Move a Feetech STS servo between two angles with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
+
+
+### Drive Feetech Servo
+[feetech/drive_servo.py](feetech/drive_servo.py)
+
+Drive a Feetech STS servo continuously (aka wheel mode) at a speed with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
+
+
+### All Feetech Servos
+[feetech/all_servos.py](feetech/all_servos.py)
+
+Move a set of Feetech STS servos attached to a set of Serial Bus Servo modules connected to Slots.
+A wave pattern will be played on the attached servos.
+
+
+### Calibrate Feetech Servo
+[feetech/calibrate_servo.py](feetech/calibrate_servo.py)
+
+Calibrate a Feetech STS servo's angle offset with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
