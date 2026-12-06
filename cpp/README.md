@@ -16,9 +16,8 @@ This library is in development. It currently provides the `Yukon` class, the `Yu
 - Proto Potentiometer (`ProtoPotModule` and `ProtoPotModule2`)
 - Quad Servo Direct (`QuadServoDirectModule`)
 - Quad Servo Regulated (`QuadServoRegModule`)
+- RM2 Wireless (`RM2WirelessModule`), with the Pico SDK's wireless support through the `yukon_wireless` target
 - Serial Bus Servo (`SerialServoModule`), with `LXServo` and `LXServoBroadcaster` for LX servos in `devices/lx_servo.hpp`, `AXServo` and `AXServoBroadcaster` for Dynamixel AX servos in `devices/dynamixel_servo.hpp`, `XServo` and `XServoBroadcaster` for Dynamixel X servos in `devices/dynamixel_x_servo.hpp`, `STSServo` and `STSServoBroadcaster` for Feetech STS servos in `devices/feetech_servo.hpp`, and `HerkuleXServo` and `HerkuleXServoBroadcaster` for HerkuleX servos in `devices/herkulex_servo.hpp`
-
-The RM2 Wireless module is still to come.
 
 - [Building the Examples](#building-the-examples)
 - [Using the Library in Your Own Project](#using-the-library-in-your-own-project)
@@ -35,6 +34,8 @@ cmake --build build-cpp
 ```
 
 Each example builds a `.uf2` file under `build-cpp/examples/` that can be copied to Yukon in bootloader mode.
+
+The `cheerlights` example connects to your WiFi network, so give it your network's credentials when you configure the build, by adding `-DWIFI_SSID=<network name> -DWIFI_PASSWORD=<password>` to the first command, or by setting `WIFI_SSID` and `WIFI_PASSWORD` in your environment.
 
 
 ## Using the Library in Your Own Project
@@ -58,6 +59,12 @@ pico_add_extra_outputs(my_project)
 ```
 
 Set `YUKON_PATH` to your copy of this repository, or place it beside the Pico SDK in a directory named `yukon`.
+
+To use an RM2 Wireless Module, add `set(PICO_CYW43_SUPPORTED 1)` before `pico_sdk_init()`, as Yukon's board definition has no wireless chip of its own, then link `yukon_wireless` and one of the Pico SDK's wireless libraries, such as `pico_cyw43_arch_lwip_threadsafe_background`:
+
+```cmake
+target_link_libraries(my_project yukon_wireless pico_cyw43_arch_lwip_threadsafe_background)
+```
 
 Call `yukon.init()` once at the start of your program, after `stdio_init_all()`. Do not return from `main()` when your program finishes, since that halts the chip and its USB connection. Loop instead, as the examples do.
 
@@ -88,5 +95,9 @@ Lists of motors, servos and strips are reached through functions, so `module.mot
 An `LXServo`, `AXServo`, `XServo`, `STSServo` or `HerkuleXServo` is created with `module.uart()` and `module.duplexer()`, then `init()` checks that the servo replies, which the Python library does when the object is created. `init()` returns `false` if the servo did not reply. A read that gets no valid reply returns an empty `std::optional`, where the Python library raises a `TimeoutError` or returns `None` or `nan`. An `AXServo`, `XServo` or `STSServo` write returns `false` where the Python library raises, when the servo did not reply or reported an error. Create the module with `SerialServoModule module(AXServo::BAUD_RATE)` for Dynamixel AX servos, `XServo::BAUD_RATE` for Dynamixel X servos, or `STSServo::BAUD_RATE` for Feetech servos.
 
 An `AudioAmpModule` takes the PIO and state machine to play audio with, such as `AudioAmpModule amp(0, 0)`, where the Python library takes an I2S ID. Its player is `amp.player()`. `play_wav()` plays a whole WAV file held in memory, such as one built into the program, the way the `wav_play` example builds in its two files, or a file on a mounted Micro SD card, as the `wav_play_from_sd` example does. A file is read ahead of playback by `player().update()`, which the amp's monitoring calls, so a program playing from the card should call `monitored_sleep()`, `monitor_once()` or `update()` often. `play_tone()` takes its shapes as flags, so a sine and square mix is `WavPlayer::TONE_SINE | WavPlayer::TONE_SQUARE`.
+
+An `RM2WirelessModule` starts the Pico SDK's wireless support when it is initialised, after moving the wireless chip to the module's slot. The program then uses the SDK's own functions, such as `cyw43_arch_enable_sta_mode()` and `cyw43_arch_wifi_connect_timeout_ms()`, where the Python library uses `network.WLAN`. Bluetooth is not yet supported.
+
+The wireless chip is driven by a PIO state machine, which the SDK claims when WiFi is switched on, preferring PIO 1. A module or driver given a fixed state machine, such as a `WavPlayer` or a `PWMCluster`, should use PIO 0 in a program with wireless, or be started before WiFi is switched on. Otherwise it may find its state machine already taken.
 
 A `MicroSDModule`'s `mount()` takes no path. The card becomes the only drive of the [FatFs](http://elm-chan.org/fsw/ff/) library, whose functions such as `f_open()` then reach it at paths such as `/log.txt`. `mount()` returns `false` if the card could not be read. FatFs comes from the Pimoroni Pico libraries, and a program using this library cannot also link their `sdcard` driver.

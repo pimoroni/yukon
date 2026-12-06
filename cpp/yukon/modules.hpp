@@ -21,6 +21,7 @@
 #include "modules/proto.hpp"
 #include "modules/quad_servo_direct.hpp"
 #include "modules/quad_servo_reg.hpp"
+#include "modules/rm2_wireless.hpp"
 #include "modules/serial_servo.hpp"
 
 namespace pimoroni {
@@ -38,6 +39,7 @@ namespace pimoroni {
     &ProtoPotModule::TYPE,
     &QuadServoDirectModule::TYPE,
     &QuadServoRegModule::TYPE,
+    &RM2WirelessModule::TYPE,
     &SerialServoModule::TYPE,
   };
 

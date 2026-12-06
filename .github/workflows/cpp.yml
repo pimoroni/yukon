@@ -57,10 +57,12 @@ jobs:
       run: |
         sudo apt update && sudo apt install ccache
 
+    # Placeholder WiFi credentials let the cheerlights example build in full. Without any, it stops at
+    # its credentials check and the compiler leaves out the code that follows.
     - name: Configure CMake
       shell: bash
       run: |
-        cmake -S yukon/cpp -B build -DCMAKE_BUILD_TYPE=Release -DPICO_SDK_PATH=$GITHUB_WORKSPACE/pico-sdk -DPIMORONI_PICO_PATH=$GITHUB_WORKSPACE/pimoroni-pico -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+        cmake -S yukon/cpp -B build -DCMAKE_BUILD_TYPE=Release -DPICO_SDK_PATH=$GITHUB_WORKSPACE/pico-sdk -DPIMORONI_PICO_PATH=$GITHUB_WORKSPACE/pimoroni-pico -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DWIFI_SSID=placeholder -DWIFI_PASSWORD=placeholder
 
     - name: Build
       shell: bash

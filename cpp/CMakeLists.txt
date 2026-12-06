@@ -7,6 +7,9 @@ cmake_minimum_required(VERSION 3.13)
 
 set(PICO_BOARD pimoroni_yukon)
 
+# Provide the wireless driver for the RM2 Wireless Module's examples, as the board has no chip of its own
+set(PICO_CYW43_SUPPORTED 1)
+
 include(pico_sdk_import.cmake)
 include(pimoroni_pico_import.cmake)
 

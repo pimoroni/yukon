@@ -52,6 +52,27 @@ foreach(EXAMPLE
     pico_add_extra_outputs(yukon_${NAME})
 endforeach()
 
+# The RM2 Wireless examples also link the wireless support, and the Pico SDK's wireless driver set to
+# run in the background, with the lwIP network stack for those that reach the internet
+foreach(EXAMPLE detect_module wifi_scan cheerlights)
+    add_executable(yukon_${EXAMPLE} rm2_wireless/${EXAMPLE}.cpp)
+    target_link_libraries(yukon_${EXAMPLE} yukon_wireless)
+    pico_enable_stdio_usb(yukon_${EXAMPLE} 1)
+    pico_add_extra_outputs(yukon_${EXAMPLE})
+endforeach()
+target_link_libraries(yukon_detect_module pico_cyw43_arch_none)
+target_link_libraries(yukon_wifi_scan pico_cyw43_arch_none)
+target_link_libraries(yukon_cheerlights pico_cyw43_arch_lwip_threadsafe_background pico_lwip_http)
+target_include_directories(yukon_cheerlights PRIVATE ${CMAKE_CURRENT_LIST_DIR}/rm2_wireless)
+
+# cheerlights takes the WiFi credentials when it is built, from CMake or the environment
+foreach(SETTING WIFI_SSID WIFI_PASSWORD)
+    if(DEFINED ENV{${SETTING}} AND NOT ${SETTING})
+        set(${SETTING} $ENV{${SETTING}})
+    endif()
+endforeach()
+target_compile_definitions(yukon_cheerlights PRIVATE WIFI_SSID=\"${WIFI_SSID}\" WIFI_PASSWORD=\"${WIFI_PASSWORD}\")
+
 # Build the Python example's WAV files into wav_play, finding them through the include path
 target_sources(yukon_wav_play PRIVATE audio_amp/wav_files.S)
 target_include_directories(yukon_wav_play PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../../../examples/modules/audio_amp)
