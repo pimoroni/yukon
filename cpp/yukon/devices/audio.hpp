@@ -6,8 +6,8 @@
 // WavPlayer. The audio goes out through a PIO state machine, fed by two DMA channels that take turns, and
 // each finished buffer is refilled from the DMA interrupt.
 //
-// The Python library plays WAV files from the filesystem. The C++ library has no filesystem, so
-// play_wav() takes a whole WAV file held in memory, such as one built into the program.
+// The Python library plays WAV files from the filesystem. play_wav() here takes a whole WAV file held in
+// memory, such as one built into the program.
 
 #pragma once
 

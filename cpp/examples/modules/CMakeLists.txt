@@ -2,6 +2,8 @@ foreach(EXAMPLE
         audio_amp/tone_song
         audio_amp/wav_play
         mech_key/rainbow_key
+        micro_sd/data_logger
+        micro_sd/read_directory
         potentiometer/rainbow_pot
         proto/buzzer
         big_motor/single_motor

@@ -16,6 +16,7 @@
 #include "modules/dual_output.hpp"
 #include "modules/led_strip.hpp"
 #include "modules/mech_key.hpp"
+#include "modules/micro_sd.hpp"
 #include "modules/potentiometer.hpp"
 #include "modules/proto.hpp"
 #include "modules/quad_servo_direct.hpp"
@@ -32,6 +33,7 @@ namespace pimoroni {
     &DualOutputModule::TYPE,
     &LEDStripModule::TYPE,
     &MechKeyModule::TYPE,
+    &MicroSDModule::TYPE,
     &PotModule::TYPE,
     &ProtoPotModule::TYPE,
     &QuadServoDirectModule::TYPE,

@@ -11,6 +11,7 @@ This library is in development. It currently provides the `Yukon` class, the `Yu
 - Dual Switched Output (`DualOutputModule`)
 - LED Strip (`LEDStripModule`)
 - Mechanical Key + RGB (`MechKeyModule`)
+- Micro SD Card (`MicroSDModule`), with `SDCard` in `devices/sd_card.hpp`
 - Potentiometer + RGB (`PotModule`)
 - Proto Potentiometer (`ProtoPotModule` and `ProtoPotModule2`)
 - Quad Servo Direct (`QuadServoDirectModule`)
@@ -86,4 +87,6 @@ Lists of motors, servos and strips are reached through functions, so `module.mot
 
 An `LXServo`, `AXServo`, `XServo`, `STSServo` or `HerkuleXServo` is created with `module.uart()` and `module.duplexer()`, then `init()` checks that the servo replies, which the Python library does when the object is created. `init()` returns `false` if the servo did not reply. A read that gets no valid reply returns an empty `std::optional`, where the Python library raises a `TimeoutError` or returns `None` or `nan`. An `AXServo`, `XServo` or `STSServo` write returns `false` where the Python library raises, when the servo did not reply or reported an error. Create the module with `SerialServoModule module(AXServo::BAUD_RATE)` for Dynamixel AX servos, `XServo::BAUD_RATE` for Dynamixel X servos, or `STSServo::BAUD_RATE` for Feetech servos.
 
-An `AudioAmpModule` takes the PIO and state machine to play audio with, such as `AudioAmpModule amp(0, 0)`, where the Python library takes an I2S ID. Its player is `amp.player()`. As the C++ library has no filesystem, `play_wav()` plays a whole WAV file held in memory, such as one built into the program, the way the `wav_play` example builds in its two files. `play_tone()` takes its shapes as flags, so a sine and square mix is `WavPlayer::TONE_SINE | WavPlayer::TONE_SQUARE`.
+An `AudioAmpModule` takes the PIO and state machine to play audio with, such as `AudioAmpModule amp(0, 0)`, where the Python library takes an I2S ID. Its player is `amp.player()`. `play_wav()` plays a whole WAV file held in memory, such as one built into the program, the way the `wav_play` example builds in its two files. `play_tone()` takes its shapes as flags, so a sine and square mix is `WavPlayer::TONE_SINE | WavPlayer::TONE_SQUARE`.
+
+A `MicroSDModule`'s `mount()` takes no path. The card becomes the only drive of the [FatFs](http://elm-chan.org/fsw/ff/) library, whose functions such as `f_open()` then reach it at paths such as `/log.txt`. `mount()` returns `false` if the card could not be read. FatFs comes from the Pimoroni Pico libraries, and a program using this library cannot also link their `sdcard` driver.
