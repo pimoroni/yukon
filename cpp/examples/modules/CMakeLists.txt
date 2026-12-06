@@ -17,6 +17,11 @@ foreach(EXAMPLE
         serial_servo/dynamixel/move_servo
         serial_servo/dynamixel/drive_servo
         serial_servo/dynamixel/all_servos
+        serial_servo/dynamixel_x/detect_servo
+        serial_servo/dynamixel_x/move_servo
+        serial_servo/dynamixel_x/drive_servo
+        serial_servo/dynamixel_x/all_servos
+        serial_servo/dynamixel_x/calibrate_servo
         serial_servo/feetech/detect_servo
         serial_servo/feetech/move_servo
         serial_servo/feetech/drive_servo

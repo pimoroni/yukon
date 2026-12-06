@@ -38,6 +38,7 @@ target_sources(yukon INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/modules/serial_servo.cpp
     ${CMAKE_CURRENT_LIST_DIR}/devices/lx_servo.cpp
     ${CMAKE_CURRENT_LIST_DIR}/devices/dynamixel_servo.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/devices/dynamixel_x_servo.cpp
     ${CMAKE_CURRENT_LIST_DIR}/devices/feetech_servo.cpp
     ${CMAKE_CURRENT_LIST_DIR}/devices/herkulex_servo.cpp
     ${YUKON_DRIVERS_DIR}/tca9555/tca9555.c
