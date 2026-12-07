@@ -75,7 +75,7 @@ class YukonModule:
         return analog_to_temp(self.__adc2_func(self.slot, samples))
 
     def assign_monitor_action(self, callback_function):
-        if not None and not callable(callback_function):
+        if callback_function is not None and not callable(callback_function):
             raise TypeError("callback is not callable or None")
 
         self.__monitor_action_callback = callback_function

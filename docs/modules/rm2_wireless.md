@@ -1,6 +1,8 @@
 # RM2 Wireless Module - Library Reference <!-- omit in toc -->
 
-This is the library reference for the [RM2 Wireless Module for Yukon](https://pimoroni.com/yukon).
+<img src="https://shop.pimoroni.com/cdn/shop/files/wireless-1.jpg?width=1000" width="500">
+
+This is the library reference for the [RM2 Wireless Module for Yukon](https://shop.pimoroni.com/products/rm2-wireless-module-for-yukon).
 
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)

@@ -201,7 +201,7 @@ class AXServo:
             raise ValueError(f"id out of range. Expected 0 to {self.BROADCAST_ID}")
 
         if timeout <= 0:
-            raise ValueError("timeout out or range. Expected greater than 0")
+            raise ValueError("timeout out of range. Expected greater than 0")
 
         self.__id = id
         self.__uart = uart
@@ -375,8 +375,8 @@ class AXServo:
         moves the servo to a particular angle at a given speed, will switch to AXServo.SERVO_MODE
         if currently in AXServo.MOTOR_MODE.
 
-        :angle: the angle to move to in degress, between -300 and 300 unless other angle limits have been set
-        :deg_per_sec: the speed to move at in degrees per second. Specific 0 to move at hardware limits.
+        :angle: the angle to move to in degrees, between -150 and 150 unless other angle limits have been set
+        :deg_per_sec: the speed to move at in degrees per second. Specify 0 to move at hardware limits.
         """
         if self.__id == self.BROADCAST_ID or self.__mode != AXServo.SERVO_MODE:
             self.__switch_to_servo_mode()
@@ -387,8 +387,8 @@ class AXServo:
         """
         queues a move for the servo to a particular angle at a given speed.
 
-        :angle: the angle to move to in degress, between -300 and 300 unless other angle limits have been set
-        :deg_per_sec: the speed to move at in degrees per second. Specific 0 to move at hardware limits.
+        :angle: the angle to move to in degrees, between -150 and 150 unless other angle limits have been set
+        :deg_per_sec: the speed to move at in degrees per second. Specify 0 to move at hardware limits.
         """
         self.__move_to(angle, deg_per_sec, True)
 
@@ -429,7 +429,7 @@ class AXServo:
         """
         report the last position and speed that the servo was asked to move to
 
-        :return: the angle and degrees and speed in deg/sec that the servo was asked to move to
+        :return: the angle in degrees and speed in deg/sec that the servo was asked to move to
         """
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the last move when broadcasting")
@@ -637,7 +637,7 @@ class AXServo:
         """
         the upper temperature limit that the servo is configured to function within
 
-        :return: the upper temperature limit in degress centigrade.
+        :return: the upper temperature limit in degrees centigrade.
         """
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the temperature limit when broadcasting")

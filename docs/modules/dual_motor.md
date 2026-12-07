@@ -1,6 +1,8 @@
 # Dual Motor / Bipolar Stepper Module - Library Reference <!-- omit in toc -->
 
-This is the library reference for the [Dual Motor / Bipolar Stepper Module for Yukon](https://pimoroni.com/yukon).
+<img src="https://shop.pimoroni.com/cdn/shop/files/dual-motor-bipolar-step.jpg?width=1000" width="500">
+
+This is the library reference for the [Dual Motor / Bipolar Stepper Module for Yukon](https://shop.pimoroni.com/products/dual-motor-bipolar-stepper-module-for-yukon).
 
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)
@@ -164,7 +166,7 @@ MOTOR_1 = 0
 MOTOR_2 = 1
 FAULT_THRESHOLD = 0.1
 DEFAULT_FREQUENCY = 25000
-TEMPERATURE_THRESHOLD = 50.0
+TEMPERATURE_THRESHOLD = 70.0
 
 CURRENT_LIMIT_1 = 0.161
 CURRENT_LIMIT_2 = 0.251
