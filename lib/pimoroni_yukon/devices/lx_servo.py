@@ -217,7 +217,7 @@ class LXServo:
             raise ValueError(f"id out of range. Expected 0 to {self.BROADCAST_ID}")
 
         if timeout <= 0:
-            raise ValueError("timeout out or range. Expected greater than 0")
+            raise ValueError("timeout out of range. Expected greater than 0")
 
         self.__id = id
         self.__uart = uart
@@ -500,7 +500,7 @@ class LXServo:
         lower_mv = int(lower * 1000)
         lower_mv = max(lower_mv, 4500)
         upper_mv = int(upper * 1000)
-        upper_mv = min(max(upper_mv, 4500), 14000)  # Servos from factor had 14V set
+        upper_mv = min(max(upper_mv, 4500), 14000)  # Servos from the factory had 14V set
         lower_mv = min(lower_mv, upper_mv)
 
         self.__send(SERVO_VIN_LIMIT_WRITE, "HH", lower_mv, upper_mv)

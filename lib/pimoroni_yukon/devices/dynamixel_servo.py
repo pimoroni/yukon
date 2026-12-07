@@ -201,7 +201,7 @@ class AXServo:
             raise ValueError(f"id out of range. Expected 0 to {self.BROADCAST_ID}")
 
         if timeout <= 0:
-            raise ValueError("timeout out or range. Expected greater than 0")
+            raise ValueError("timeout out of range. Expected greater than 0")
 
         self.__id = id
         self.__uart = uart
