@@ -9,7 +9,7 @@ if(NOT PIMORONI_PICO_PATH)
     message(FATAL_ERROR "The Yukon library needs the Pimoroni Pico libraries. Include pimoroni_pico_import.cmake first.")
 endif()
 
-foreach(DRIVER rgbled motor encoder servo plasma fatfs)
+foreach(DRIVER rgbled motor encoder servo plasma fatfs pid)
     if(NOT TARGET ${DRIVER})
         include(${PIMORONI_PICO_PATH}/drivers/${DRIVER}/${DRIVER}.cmake)
     endif()
@@ -56,7 +56,7 @@ target_include_directories(yukon INTERFACE
 
 pico_generate_pio_header(yukon ${CMAKE_CURRENT_LIST_DIR}/devices/audio_i2s.pio)
 
-target_link_libraries(yukon INTERFACE pico_stdlib hardware_adc hardware_clocks hardware_dma hardware_i2c hardware_irq hardware_pio hardware_pwm hardware_spi hardware_uart rgbled motor encoder servo plasma fatfs)
+target_link_libraries(yukon INTERFACE pico_stdlib hardware_adc hardware_clocks hardware_dma hardware_i2c hardware_irq hardware_pio hardware_pwm hardware_spi hardware_uart rgbled motor encoder servo plasma fatfs pid)
 
 # The RM2 Wireless Module's support, as an INTERFACE target named yukon_wireless, linked beside yukon and
 # a pico_cyw43_arch library. Yukon's board definition has no wireless chip, so the project sets

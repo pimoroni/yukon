@@ -8,6 +8,8 @@ foreach(EXAMPLE
         potentiometer/rainbow_pot
         proto/buzzer
         big_motor/single_motor
+        big_motor/velocity_control
+        big_motor/position_control
         dual_motor/two_motors
         quad_servo/four_servos
         led_strip/single_strip
@@ -51,6 +53,10 @@ foreach(EXAMPLE
     pico_enable_stdio_usb(yukon_${NAME} 1)
     pico_add_extra_outputs(yukon_${NAME})
 endforeach()
+
+# The control examples pick their random targets with the Pico SDK's random numbers
+target_link_libraries(yukon_velocity_control pico_rand)
+target_link_libraries(yukon_position_control pico_rand)
 
 # The RM2 Wireless examples also link the wireless support, and the Pico SDK's wireless driver set to
 # run in the background, with the lwIP network stack for those that reach the internet
