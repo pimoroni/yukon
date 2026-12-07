@@ -11,9 +11,6 @@ A wave pattern will be played on the attached motors.
 Press "Boot/User" to exit the program.
 
 The MotorCluster controls the whole set of motors using PIO.
-
-Note: Is not possible to use more than 4 encoders whilst using a motor cluster, hence encoders being omitted from this example.
-Attempting to do so causes a hard lock. This is likely a PIO program space limitation, though this needs to be investigated
 """
 
 # Constants
