@@ -63,7 +63,7 @@ class BenchPowerModule(YukonModule):
         self.__power_en.value(False)
 
     def is_enabled(self):
-        return self.__motors_en.value() == 1
+        return self.__power_en.value() == 1
 
     def __set_pwm(self, percent):
         self.__voltage_pwm.duty_u16(int(((2 ** 16) - 1) * percent))
