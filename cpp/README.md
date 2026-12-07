@@ -33,7 +33,7 @@ cmake -S cpp -B build-cpp -DPICO_SDK_PATH=<path to pico-sdk> -DPIMORONI_PICO_PAT
 cmake --build build-cpp
 ```
 
-Each example builds a `.uf2` file under `build-cpp/examples/` that can be copied to Yukon in bootloader mode.
+Each example builds a `.uf2` file under `build-cpp/examples/` that can be copied to Yukon in bootloader mode. The build limits every example to the flash MicroPython's firmware uses, so copying one over MicroPython leaves your files and its `/rom` partition in place.
 
 The `cheerlights` example connects to your WiFi network, so give it your network's credentials when you configure the build, by adding `-DWIFI_SSID=<network name> -DWIFI_PASSWORD=<password>` to the first command, or by setting `WIFI_SSID` and `WIFI_PASSWORD` in your environment.
 
