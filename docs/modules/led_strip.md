@@ -122,7 +122,7 @@ For the case of the `DUAL_NEOPIXEL` strip type, a `.strips` list is accessible c
 
 ### Onboard Sensors
 
-The LED Strip module features an onboard thermistor, letting its temperature be monitored. This can be read by calling `.read_temperature()`.
+The LED Strip module features an onboard thermistor, letting its temperature be monitored. This can be read by calling `.read_temperature()`. When the module is monitored, a temperature above `TEMPERATURE_THRESHOLD` turns off Yukon's output. A lower limit can be given with the `temperature_limit` parameter.
 
 Additionally, the power good status of the onboard regulator can be read by calling `.read_power_good()`. This will be `True` during normal operation, but will switch to `False` under various conditions such as the input voltage dropping below what is needed for the module to achieve a stable output. For details of other conditions, check the [TPS54A24 datasheet](https://www.ti.com/lit/ds/symlink/tps54a24.pdf).
 
@@ -171,7 +171,8 @@ LEDStripModule(strip_type: int,
                brightness: float=1.0,
                rgbw: bool=False,
                color_order: int=COLOR_ORDER_GRB,
-               halt_on_not_pgood: bool=False)
+               halt_on_not_pgood: bool=False,
+               temperature_limit: float=TEMPERATURE_THRESHOLD)
 initialise(slot: SLOT, adc1_func: Callable, adc2_func: Callable) -> None
 reset() -> None
 

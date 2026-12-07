@@ -105,7 +105,7 @@ detect_i2c() -> int
 
 ### Onboard Sensors
 
-The Audio Amp module features an onboard thermistor, letting its temperature be monitored. This can be read by calling `.read_temperature()`.
+The Audio Amp module features an onboard thermistor, letting its temperature be monitored. This can be read by calling `.read_temperature()`. When the module is monitored, a temperature above `TEMPERATURE_THRESHOLD` turns off Yukon's output. A lower limit can be given with the `temperature_limit` parameter.
 
 
 ## Restrictions
@@ -139,7 +139,9 @@ player: WavPlayer
 is_module(adc1_level: int, adc2_level: int, slow1: bool, slow2: bool, slow3: bool) -> bool
 
 # Initialisation
-AudioAmpModule(i2s_id: int, ibuf_ms: int | None=None)
+AudioAmpModule(i2s_id: int,
+               ibuf_ms: int | None=None,
+               temperature_limit: float=TEMPERATURE_THRESHOLD)
 initialise(slot: SLOT, adc1_func: Callable, adc2_func: Callable) -> None
 reset() -> None
 

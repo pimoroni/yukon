@@ -559,7 +559,7 @@ class Yukon:
                 raise OverVoltageError(f"[Yukon] Input voltage of {voltage_in}V exceeds the maximum of {self.ABSOLUTE_MAX_VOLTAGE_LIMIT}V! Aborting enable output")
 
             if voltage_in > self.__voltage_limit:
-                raise OverVoltageError(f"[Yukon] Input voltage of {voltage_in}V exceeds the user set limit of {self.__voltage_limit}V! Aborting enable output")
+                raise OverVoltageError(f"[Yukon] Input voltage of {voltage_in}V exceeds the set limit of {self.__voltage_limit}V! Aborting enable output")
 
             if voltage_in < self.VOLTAGE_ZERO_LEVEL:
                 raise UnderVoltageError("[Yukon] No input voltage detected! Make sure power is being provided to the XT-30 (yellow) connector")
@@ -582,7 +582,7 @@ class Yukon:
                     if new_voltage > self.ABSOLUTE_MAX_VOLTAGE_LIMIT:
                         raise OverVoltageError(f"[Yukon] Output voltage of {new_voltage}V exceeded the maximum of {self.ABSOLUTE_MAX_VOLTAGE_LIMIT}V! Turning off output")
                     else:
-                        raise OverVoltageError(f"[Yukon] Output voltage of {new_voltage}V exceeded the user set limit of {self.__voltage_limit}V! Turning off output")
+                        raise OverVoltageError(f"[Yukon] Output voltage of {new_voltage}V exceeded the set limit of {self.__voltage_limit}V! Turning off output")
 
                 new_time = time.ticks_us()
                 if abs(new_voltage - old_voltage) < self.OUTPUT_STABLISE_V_DIFF:
@@ -700,7 +700,7 @@ class Yukon:
             if voltage_in > self.ABSOLUTE_MAX_VOLTAGE_LIMIT:
                 raise OverVoltageError(f"[Yukon] Input voltage of {voltage_in}V exceeded the maximum of {self.ABSOLUTE_MAX_VOLTAGE_LIMIT}V! Turning off output")
             else:
-                raise OverVoltageError(f"[Yukon] Input voltage of {voltage_in}V exceeded the user set limit of {self.__voltage_limit}V! Turning off output")
+                raise OverVoltageError(f"[Yukon] Input voltage of {voltage_in}V exceeded the set limit of {self.__voltage_limit}V! Turning off output")
 
         # Under Voltage
         if voltage_in < self.VOLTAGE_LOWER_LIMIT:
@@ -724,13 +724,13 @@ class Yukon:
         current = self.read_current()
         if current > self.__current_limit:
             self.disable_main_output()
-            raise OverCurrentError(f"[Yukon] Current of {current}A exceeded the user set limit of {self.__current_limit}A! Turning off output")
+            raise OverCurrentError(f"[Yukon] Current of {current}A exceeded the set limit of {self.__current_limit}A! Turning off output")
 
         # Over Temperature
         temperature = self.read_temperature()
         if temperature > self.__temperature_limit:
             self.disable_main_output()
-            raise OverTemperatureError(f"[Yukon] Temperature of {temperature}°C exceeded the user set limit of {self.__temperature_limit}°C! Turning off output")
+            raise OverTemperatureError(f"[Yukon] Temperature of {temperature}°C exceeded the set limit of {self.__temperature_limit}°C! Turning off output")
 
         # Run some user action based on the latest readings
         if self.__monitor_action_callback is not None:

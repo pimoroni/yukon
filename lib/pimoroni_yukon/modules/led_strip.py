@@ -23,7 +23,7 @@ class LEDStripModule(YukonModule):
 
     SIGNATURE = signatures.LED_STRIP
 
-    def __init__(self, strip_type, pio, sm, num_leds, brightness=1.0, rgbw=False, color_order=COLOR_ORDER_GRB, halt_on_not_pgood=False):
+    def __init__(self, strip_type, pio, sm, num_leds, brightness=1.0, rgbw=False, color_order=COLOR_ORDER_GRB, halt_on_not_pgood=False, temperature_limit=TEMPERATURE_THRESHOLD):
         super().__init__()
 
         if strip_type < 0 or strip_type > 2:
@@ -67,6 +67,7 @@ class LEDStripModule(YukonModule):
         self.__rgbw = rgbw
         self.__color_order = color_order
         self.halt_on_not_pgood = halt_on_not_pgood
+        self.__temperature_limit = min(temperature_limit, self.TEMPERATURE_THRESHOLD)
 
         self.__last_pgood = False
 
@@ -133,8 +134,8 @@ class LEDStripModule(YukonModule):
                 raise FaultError(self.__message_header() + "Power is not good! Turning off output")
 
         temperature = self.read_temperature()
-        if temperature > self.TEMPERATURE_THRESHOLD:
-            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the limit of {self.TEMPERATURE_THRESHOLD}°C! Turning off output")
+        if temperature > self.__temperature_limit:
+            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the set limit of {self.__temperature_limit}°C! Turning off output")
 
         if logging.level >= logging.LOG_WARN:
             if self.__last_pgood is True and pgood is not True:

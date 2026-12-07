@@ -93,7 +93,7 @@ It is also possible to access the outputs individually using the properties `.ou
 
 ### Onboard Sensors
 
-The Dual Switched Output module features an onboard thermistor, letting its temperature be monitored. This can be read by calling `.read_temperature()`.
+The Dual Switched Output module features an onboard thermistor, letting its temperature be monitored. This can be read by calling `.read_temperature()`. When the module is monitored, a temperature above `TEMPERATURE_THRESHOLD` turns off Yukon's output. A lower limit can be given with the `temperature_limit` parameter.
 
 Additionally, the power good status of the two output switches can be read by calling `.read_power_good1()` and `.read_power_good2()`. These will be `True` during normal operation, but will switch to `False` under various conditions. For details of these conditions, check the [SLG55021 datasheet](https://www.renesas.com/eu/en/document/dst/slg55021-200010v-datasheet).
 
@@ -127,7 +127,8 @@ outputs: list[Pin]
 is_module(adc1_level: int, adc2_level: int, slow1: bool, slow2: bool, slow3: bool) -> bool
 
 # Initialisation
-DualOutputModule(halt_on_not_pgood=False: bool)
+DualOutputModule(halt_on_not_pgood: bool=False,
+                 temperature_limit: float=TEMPERATURE_THRESHOLD)
 initialise(slot: SLOT, adc1_func: Callable, adc2_func: Callable) -> None
 reset() -> None
 
