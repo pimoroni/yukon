@@ -4,7 +4,7 @@
 
 // The protocol session, which runs on core 0 and is the only code that touches the Yukon. It
 // carries out each line from the computer, and between lines it monitors the board, runs the
-// failsafe and sends stream samples.
+// failsafe and sends stream samples. docs/yukon_control.md describes the commands and states.
 
 #pragma once
 

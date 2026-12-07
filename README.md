@@ -104,6 +104,7 @@ To find out more about how Yukon works, the following documentation is available
 * [Docs: Module Detection](/docs/module_detection.md)
 * [Docs: Library in ROMFS](/docs/romfs.md)
 * [Docs: Bluetooth Controllers](/docs/bluetooth_controllers.md)
+* [Docs: Yukon Control Protocol (Experimental)](/docs/yukon_control.md), for driving Yukon from a Raspberry Pi or computer
 
 ## Library Reference
 

@@ -35,6 +35,8 @@ cmake --build build-cpp
 
 Each example builds a `.uf2` file under `build-cpp/examples/` that can be copied to Yukon in bootloader mode. The build limits every example to the flash MicroPython's firmware uses, so copying one over MicroPython leaves your files and its `/rom` partition in place.
 
+The same build makes the Yukon Control firmware, `build-cpp/control/yukon_control.uf2`, which lets a Raspberry Pi or computer drive Yukon over USB or UART. Its commands are described in the [Yukon Control protocol reference](/docs/yukon_control.md).
+
 The `cheerlights` example connects to your WiFi network, so give it your network's credentials when you configure the build, by adding `-DWIFI_SSID=<network name> -DWIFI_PASSWORD=<password>` to the first command, or by setting `WIFI_SSID` and `WIFI_PASSWORD` in your environment.
 
 
