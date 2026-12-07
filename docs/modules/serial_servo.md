@@ -68,11 +68,14 @@ To control whether TX or RX is connected to the common Data line of serial bus s
 The `Duplexer` has the following functions available.
 
 ```python
-Duplexer(tx_to_data: bool, rx_to_data: bool, active_low: bool=False)
+Duplexer(tx_to_data: bool, rx_to_data: bool, active_low: bool=False, uart_id: int=None)
 reset() -> None
 send_on_data() -> None
 receive_on_data() -> None
+send_then_receive(uart: UART, packet: bytes) -> None
 ```
+
+`send_then_receive()` sends a request a servo will reply to, then switches to receiving the moment the request's last stop bit has gone. An LX-16A can start replying about 40 microseconds after a request ends, which leaves little time for an interrupt or a garbage collection to delay the switch. So the request goes straight into the UART's buffer with interrupts off, and the switch follows the UART's own busy flag. This needs the `Duplexer` to know its UART, which the `SerialServoModule` gives it as `uart_id`.
 
 ### Initialising a Serial Servo
 

@@ -23,6 +23,9 @@ Command = namedtuple("Command", ("value", "length"))
 FRAME_HEADER = 0x55
 FRAME_HEADER_LENGTH = 3
 FRAME_LENGTH_INDEX = 3
+FRAME_MAX_LENGTH = 7        # The largest length byte of any reply, such as SERVO_MOVE_TIME_READ's
+FRAME_GAP_US = 1000         # How long a reply can pause between bytes before it is taken to have ended
+REPLY_GAP_US = 100          # How long the bus stays quiet after a reply. A servo can miss a request sent sooner
 BAUD_RATE = 115200
 
 SERVO_MOVE_TIME_WRITE = Command(1, 7)
@@ -72,7 +75,7 @@ def checksum(buffer):
     return (~checksum) & 0xFF
 
 
-def send(id, uart, duplexer, command, fmt="", *data):
+def make_frame(id, command, fmt="", *data):
     # Create a buffer of the correct length
     buffer = bytearray(FRAME_HEADER_LENGTH + command.length)
 
@@ -88,6 +91,11 @@ def send(id, uart, duplexer, command, fmt="", *data):
 
     # Calculate the checksum and update the last byte of the buffer
     buffer[-1] = checksum(buffer)
+    return buffer
+
+
+def send(id, uart, duplexer, command, fmt="", *data):
+    buffer = make_frame(id, command, fmt, *data)
 
     duplexer.send_on_data()    # Switch to sending data
 
@@ -96,6 +104,11 @@ def send(id, uart, duplexer, command, fmt="", *data):
         uart.read()
 
     uart.write(buffer)          # Write out the buffer
+
+
+def send_request(id, uart, duplexer, command, fmt="", *data):
+    # Send a command the servo replies to, switching to receive the moment it has gone
+    duplexer.send_then_receive(uart, make_frame(id, command, fmt, *data))
 
 
 def wait_for_send(uart):
@@ -107,65 +120,56 @@ def wait_for_send(uart):
         pass
 
 
-def handle_receive(uart):
-    # Variables for handling received bytes
-    frame_started = False
-    header_count = 0
-    data_count = 0
-    data_length = 2
-    rx_byte = 0
-    rx_buffer = bytearray(32)
+def __find_frame(buffer, id, payload_length):
+    # Try each place in the buffer that a frame could start, oldest first
+    start = 0
+    while start + FRAME_LENGTH_INDEX < len(buffer):
+        # Check if a header starts here, followed by a length that a reply can have
+        length = buffer[start + FRAME_LENGTH_INDEX]
+        if buffer[start] != FRAME_HEADER or buffer[start + 1] != FRAME_HEADER or length < 3 or length > FRAME_MAX_LENGTH:
+            start += 1
+            continue
 
-    while uart.any() > 0:
-        rx_byte = uart.read(1)[0]   # Read the next byte
-        # print(hex(rx_byte), end=", ")
+        # Check if the rest of this frame is still to arrive
+        end = start + length + 3
+        if end > len(buffer):
+            break
 
-        # Are we outside of the frame?
-        if not frame_started:
-            # Only look for header bytes
-            if rx_byte == FRAME_HEADER:
-                header_count += 1
+        # Check if the frame is intact, from the expected servo, and carries the expected amount of data
+        frame = buffer[start:end]
+        if checksum(frame) == frame[-1] and (id is None or frame[2] == id) and (payload_length is None or length - 3 == payload_length):
+            return frame[5:-1], end
 
-                # Have to header bytes been received?
-                if header_count == 2:
-                    header_count = 0
-                    frame_started = True
-                    data_count = 1
-            else:
-                frame_started = False
-                data_count = 0
-                header_count = 0
+        start += 1
 
-        # Are we inside the frame?
-        if frame_started:
-            rx_buffer[data_count] = rx_byte  # Add the byte to the buffer
+    # Return no payload, and how many bytes from the front of the buffer can never be part of one
+    return None, start
 
-            # Extract the frame length from the data, exiting if it contradicts
-            if data_count == 3:
-                data_length = rx_buffer[data_count]
-                if data_length < 3 or data_count > 7:
-                    data_length = 2
-                    frame_started = False
 
-            data_count += 1
+def handle_receive(uart, id=None, payload_length=None, end_ms=None):
+    rx_buffer = bytearray()
+    last_us = time.ticks_us()
+    while end_ms is None or ticks_diff(end_ms, ticks_ms()) > 0:
+        # Check if any bytes are waiting, giving up once the bus has been quiet for longer than a reply can pause
+        if uart.any() == 0:
+            if time.ticks_diff(time.ticks_us(), last_us) > FRAME_GAP_US:
+                break
+            continue
 
-            # Have we reached the expected end of the received data?
-            if data_count == data_length + 3:
-                # Does the checksum we calculate match what was received?
-                if checksum(rx_buffer) == rx_buffer[data_count - 1]:
-                    # print("Checksum OK!!", end="\n\n")
-                    frame_started = False
-                    return rx_buffer[5:5 + data_length - 3]
+        # Add the waiting bytes to the buffer, and look for a reply among them
+        rx_buffer.extend(uart.read(uart.any()))
+        last_us = time.ticks_us()
+        payload, used = __find_frame(rx_buffer, id, payload_length)
+        if payload is not None:
+            return payload
 
-        time.sleep_us(100)  # Sleep enough time for another byte to have been received
+        rx_buffer = rx_buffer[used:]
 
     return None
 
 
+# Receive the reply to a command sent with send_request(), which has already switched to receive
 def receive(id, uart, duplexer, timeout, fmt=""):
-    wait_for_send(uart)                 # Ensure that all data has been sent
-    duplexer.receive_on_data()          # Switch to receive mode
-
     # Calculate how long to wait for data
     ms = int(1000.0 * timeout + 0.5)
     end_ms = ticks_add(ticks_ms(), ms)
@@ -179,8 +183,8 @@ def receive(id, uart, duplexer, timeout, fmt=""):
             duplexer.send_on_data()     # Switch back to send mode before throwing the error
             raise TimeoutError(f"Serial servo #{id} did not reply within the expected time")
 
-    # Handle the received data
-    data_buffer = handle_receive(uart)
+    # Handle the received data, accepting only a reply from this servo with the data the format expects
+    data_buffer = handle_receive(uart, id, struct.calcsize("<" + fmt), end_ms)
 
     # Was valid data received?
     data = None
@@ -190,6 +194,8 @@ def receive(id, uart, duplexer, timeout, fmt=""):
         # If there is only one piece of data expected, extract it
         if len(fmt) == 1:
             data = data[0]
+
+        time.sleep_us(REPLY_GAP_US)     # Hold the bus quiet after the reply's last byte, before any next request
 
     duplexer.send_on_data()             # Switch back to send mode
     return data
@@ -241,24 +247,27 @@ class LXServo:
         if id == LXServo.BROADCAST_ID:
             raise ValueError("cannot detect using the broadcast ID")
 
-        send(id, uart, duplexer, SERVO_ID_READ)
+        send_request(id, uart, duplexer, SERVO_ID_READ)
         try:
             received = receive(id, uart, duplexer, timeout, "B")
-            if received != id:
-                raise RuntimeError(f"Serial Servo #{id} incorrectly reported its ID as {received}")
-            return True
         except TimeoutError:
             return False
+
+        # Check if the reply was invalid, since receive() only accepts one carrying this ID
+        if received is None:
+            logging.warn(f"Serial Servo #{id} gave an invalid reply when asked for its ID")
+            return False
+        return True
 
     def verify_id(self):
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot verify the ID when broadcasting")
 
-        self.__send(SERVO_ID_READ)
+        self.__request(SERVO_ID_READ)
         try:
             received = self.__receive("B")
-            if received != self.__id:
-                raise RuntimeError(self.__message_header() + f"Incorrectly reported its ID as {received}")
+            if received is None:
+                raise RuntimeError(self.__message_header() + "Gave an invalid reply when asked for its ID")
         except TimeoutError:
             raise RuntimeError(self.__message_header() + "Cannot find servo") from None
 
@@ -290,7 +299,7 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the enabled state when broadcasting")
 
-        self.__send(SERVO_LOAD_OR_UNLOAD_READ)
+        self.__request(SERVO_LOAD_OR_UNLOAD_READ)
         return self.__receive("B") == 1
 
     # Movement Control
@@ -353,10 +362,10 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the last move when broadcasting")
 
-        self.__send(SERVO_MOVE_TIME_READ)
+        self.__request(SERVO_MOVE_TIME_READ)
         received = self.__receive("HH")
         if received is None:
-            return (float("NAN"), float("NAN"))
+            return (None, None)
 
         angle = ((received[0] - 500) / 360) * 90
         duration = received[1] / 1000.0
@@ -387,7 +396,7 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the LED state when broadcasting")
 
-        self.__send(SERVO_LED_CTRL_READ)
+        self.__request(SERVO_LED_CTRL_READ)
         return self.__receive("B") == 0  # LED state is inverted
 
     def set_led(self, value):
@@ -398,10 +407,10 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the angle when broadcasting")
 
-        self.__send(SERVO_POS_READ)
+        self.__request(SERVO_POS_READ)
         received = self.__receive("h")  # Angle reports full 360 degree range as signed
         if received is None:
-            return float("NAN")
+            return None
 
         return ((received - 500) / 360) * 90
 
@@ -409,10 +418,10 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the voltage when broadcasting")
 
-        self.__send(SERVO_VIN_READ)
+        self.__request(SERVO_VIN_READ)
         received = self.__receive("H")
         if received is None:
-            return float("NAN")
+            return None
 
         return received / 1000
 
@@ -420,7 +429,7 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the temperature when broadcasting")
 
-        self.__send(SERVO_TEMP_READ)
+        self.__request(SERVO_TEMP_READ)
         return self.__receive("B")
 
     # Angle Settings
@@ -428,10 +437,10 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the angle offset when broadcasting")
 
-        self.__send(SERVO_ANGLE_OFFSET_READ)
+        self.__request(SERVO_ANGLE_OFFSET_READ)
         received = self.__receive("b")
         if received is None:
-            return float("NAN")
+            return None
 
         return (received / 360) * 90
 
@@ -449,10 +458,10 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the angle limits when broadcasting")
 
-        self.__send(SERVO_ANGLE_LIMIT_READ)
+        self.__request(SERVO_ANGLE_LIMIT_READ)
         received = self.__receive("HH")
         if received is None:
-            return (float("NAN"), float("NAN"))
+            return (None, None)
 
         lower_limit = ((received[0] - 500) / 360) * 90
         upper_limit = ((received[1] - 500) / 360) * 90
@@ -462,10 +471,10 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the voltage limits when broadcasting")
 
-        self.__send(SERVO_VIN_LIMIT_READ)
+        self.__request(SERVO_VIN_LIMIT_READ)
         received = self.__receive("HH")
         if received is None:
-            return (float("NAN"), float("NAN"))
+            return (None, None)
 
         lower_limit = received[0] / 1000
         upper_limit = received[1] / 1000
@@ -475,7 +484,7 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the temperature limit when broadcasting")
 
-        self.__send(SERVO_TEMP_MAX_LIMIT_READ)
+        self.__request(SERVO_TEMP_MAX_LIMIT_READ)
         return self.__receive("B")
 
     def set_angle_limits(self, lower, upper):
@@ -505,7 +514,7 @@ class LXServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the fault configuration when broadcasting")
 
-        self.__send(SERVO_LED_ERROR_READ)
+        self.__request(SERVO_LED_ERROR_READ)
         return self.__receive("B")
 
     def configure_faults(self, conditions):
@@ -519,16 +528,20 @@ class LXServo:
             self.__mode = LXServo.SERVO_MODE
 
     def __read_mode_and_speed(self):
-        self.__send(SERVO_OR_MOTOR_MODE_READ)
+        self.__request(SERVO_OR_MOTOR_MODE_READ)
         received = self.__receive("BBh")
         if received is None:
-            return (float("NAN"), float("NAN"))
+            return (None, None)
 
         mode = LXServo.MOTOR_MODE if received[0] == 1 else LXServo.SERVO_MODE
         return mode, received[2] / 1000
 
     def __send(self, command, fmt="", *data):
         send(self.__id, self.__uart, self.__duplexer, command, fmt, *data)
+
+    # Send a read command, switching to receive its reply before anything can allocate
+    def __request(self, command):
+        send_request(self.__id, self.__uart, self.__duplexer, command)
 
     def __receive(self, fmt=""):
         return receive(self.__id, self.__uart, self.__duplexer, self.__timeout, fmt)
