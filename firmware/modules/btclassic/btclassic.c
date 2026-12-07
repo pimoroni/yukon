@@ -323,10 +323,9 @@ static void schedule_pending_work(void) {
     btstack_run_loop_add_timer(&pending_work_timer);
 }
 
-// Forget everything about the stack's last session. Called when it powers off and when it is next
-// hooked, since a deactivation that times out may never report the power off.
+// Forget everything about the stack's last session. Leaves the pending work timer to the caller,
+// since the run loop it sits in may already be gone.
 static void reset_state(void) {
-    btstack_run_loop_remove_timer(&pending_work_timer);
     result_count = 0;
     inquiry_state = INQUIRY_IDLE;
     names_pending = false;
@@ -347,6 +346,16 @@ static void reset_state(void) {
     disconnect_requested = false;
     connectable_enabled = false;
     link_keys_received = 0;
+}
+
+// Check if the bluetooth module has deactivated since the stack was hooked, and if so forget that
+// session. The rp2 port closes the stack without reporting the power off, and frees the run loop
+// and connections, so nothing here may reach into BTstack once this has happened.
+static void forget_ended_session(void) {
+    if (stack_hooked && !mp_bluetooth_is_active()) {
+        stack_hooked = false;
+        reset_state();
+    }
 }
 
 static void handle_hid_event(uint8_t *packet) {
@@ -459,9 +468,10 @@ static void hci_event_handler(uint8_t packet_type, uint16_t channel, uint8_t *pa
     switch (hci_event_packet_get_type(packet)) {
         case BTSTACK_EVENT_STATE:
             // The bluetooth module rebuilds the stack on deactivate and soft reset, dropping every
-            // handler and setting, while these statics survive. Power off is the signal to hook
-            // again on the next activation. Initialising is passed through on the way up.
+            // handler and setting, while these statics survive. A port that reports the power off
+            // is forgotten here, and forget_ended_session() covers one that does not.
             if (btstack_event_state_get_state(packet) == HCI_STATE_OFF) {
+                btstack_run_loop_remove_timer(&pending_work_timer);
                 stack_hooked = false;
                 reset_state();
             }
@@ -672,6 +682,7 @@ static const btstack_link_key_db_t link_key_store = {
 // the controller powers on, so the HID service and page scan are up from the start.
 void mp_bluetooth_btstack_classic_init(void) {
     stack_hooked = true;
+    btstack_run_loop_remove_timer(&pending_work_timer);
     reset_state();
 
     // Results then carry RSSI and the extended inquiry response, which usually holds the name.
@@ -709,6 +720,7 @@ void mp_bluetooth_btstack_classic_init(void) {
 // BTstack's state lives in memory that only exists while the bluetooth module is active, so that is
 // checked before asking BTstack anything.
 static void require_stack_working(void) {
+    forget_ended_session();
     if (!mp_bluetooth_is_active() || hci_get_state() != HCI_STATE_WORKING) {
         mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Bluetooth is not active"));
     }
@@ -767,6 +779,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(btclassic_inquiry_start_obj, 0, 2, bt
 
 // Whether an inquiry, or the name lookups that follow it, is still in progress.
 static mp_obj_t btclassic_inquiry_active(void) {
+    forget_ended_session();
     return mp_obj_new_bool(inquiry_state != INQUIRY_IDLE);
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(btclassic_inquiry_active_obj, btclassic_inquiry_active);
@@ -774,6 +787,7 @@ static MP_DEFINE_CONST_FUN_OBJ_0(btclassic_inquiry_active_obj, btclassic_inquiry
 // The devices found so far, as (address, class_of_device, rssi, name) tuples. A name that is not
 // valid UTF-8 is given as None, like a missing one.
 static mp_obj_t btclassic_inquiry_results(void) {
+    forget_ended_session();
     mp_obj_t list = mp_obj_new_list(0, NULL);
     for (uint8_t i = 0; i < result_count; ++i) {
         inquiry_result_t *result = &results[i];
@@ -825,6 +839,7 @@ static MP_DEFINE_CONST_FUN_OBJ_1(btclassic_connect_obj, btclassic_connect);
 
 // Close the HID connection and then the link beneath it.
 static mp_obj_t btclassic_disconnect(void) {
+    forget_ended_session();
     if (hid_cid != 0) {
         disconnect_requested = true;
         hid_host_disconnect(hid_cid);
@@ -837,6 +852,7 @@ static MP_DEFINE_CONST_FUN_OBJ_0(btclassic_disconnect_obj, btclassic_disconnect)
 
 // The connection state, one of the STATE_ constants, and the last BTstack status code.
 static mp_obj_t btclassic_state(void) {
+    forget_ended_session();
     mp_obj_t items[2] = { mp_obj_new_int(hid_state), mp_obj_new_int(hid_status) };
     return mp_obj_new_tuple(2, items);
 }
@@ -844,6 +860,7 @@ static MP_DEFINE_CONST_FUN_OBJ_0(btclassic_state_obj, btclassic_state);
 
 // The next unread input report as (sequence number, raw bytes), or None when none is waiting.
 static mp_obj_t btclassic_report(void) {
+    forget_ended_session();
     if (hid_report_read == hid_report_count) {
         return mp_const_none;
     }
@@ -858,6 +875,7 @@ static MP_DEFINE_CONST_FUN_OBJ_0(btclassic_report_obj, btclassic_report);
 // argument, sets it for every open and later connection, and 0 leaves later connections on the
 // controller's default of 20 seconds. Without one, returns the setting, or 0 if none was made.
 static mp_obj_t btclassic_supervision_timeout(size_t n_args, const mp_obj_t *args) {
+    forget_ended_session();
     if (n_args == 0) {
         return mp_obj_new_int(supervision_slots * SUPERVISION_SLOT_US / 1000);
     }
@@ -884,6 +902,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(btclassic_supervision_timeout_obj, 0,
 // Whether the controller accepted the supervision timeout for the pad's link. A pad that refuses
 // the role switch keeps the controller's default.
 static mp_obj_t btclassic_supervised(void) {
+    forget_ended_session();
     link_t *link = link_for_handle(connect_handle);
     return mp_obj_new_bool(link != NULL && link->supervised);
 }
@@ -891,6 +910,7 @@ static MP_DEFINE_CONST_FUN_OBJ_0(btclassic_supervised_obj, btclassic_supervised)
 
 // Send an output report over the interrupt channel, report_id then up to 80 bytes of data.
 static mp_obj_t btclassic_send_report(mp_obj_t report_id_obj, mp_obj_t data_obj) {
+    forget_ended_session();
     if (hid_state != HID_CONNECTED) {
         mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("not connected"));
     }
@@ -914,6 +934,7 @@ static MP_DEFINE_CONST_FUN_OBJ_2(btclassic_send_report_obj, btclassic_send_repor
 
 // The device's HID report descriptor, or None until the connection has fetched it.
 static mp_obj_t btclassic_report_descriptor(void) {
+    forget_ended_session();
     if (!hid_descriptor_available || hid_cid == 0) {
         return mp_const_none;
     }
@@ -924,6 +945,7 @@ static MP_DEFINE_CONST_FUN_OBJ_0(btclassic_report_descriptor_obj, btclassic_repo
 // Whether pads may connect to this board. Off until set, so keys can be loaded first. With an
 // argument, sets it. Without one, returns it.
 static mp_obj_t btclassic_connectable(size_t n_args, const mp_obj_t *args) {
+    forget_ended_session();
     if (n_args == 0) {
         return mp_obj_new_bool(connectable_enabled);
     }
@@ -936,6 +958,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(btclassic_connectable_obj, 0, 1, btcl
 
 // How many link keys the stack has received since activation. A rise means a pairing to save.
 static mp_obj_t btclassic_link_keys_received(void) {
+    forget_ended_session();
     return mp_obj_new_int_from_uint(link_keys_received);
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(btclassic_link_keys_received_obj, btclassic_link_keys_received);

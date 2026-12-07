@@ -70,6 +70,7 @@ A controller that has since been paired with another device, such as a phone, ha
 * One controller is connected at a time, and a `Connection` keeps the key of only its assigned controller.
 * A controller only sends a report when one of its controls changes, so a control held still looks the same as a controller that has lost its connection. A `Connection` sets the supervision timeout to 2 seconds by default, so a lost connection is noticed within a few seconds. Stop any motors while `update()` returns `False`.
 * A controller can refuse the shorter timeout, and a `Connection` prints a message if it does. A lost connection to that controller takes 20 seconds to notice.
+* While a `Connection` has no controller assigned, another controller that was paired with Yukon before can connect by itself and becomes the assigned one. Switch other paired controllers off while pairing.
 
 
 ## `bluetooth_controllers` Reference
