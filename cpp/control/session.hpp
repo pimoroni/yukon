@@ -47,6 +47,9 @@ namespace yukon_control {
     uint32_t last_line_us = 0;
     bool boot_was_pressed = false;
 
+    Transport last_transport = Transport::USB;      // Where the latest line came from, which gets events and samples
+    uint32_t pending_baud = 0;                      // A UART baud rate to change to once the reply is queued, or 0
+
     unsigned stream_hz = 0;                         // 0 when no stream is running
     uint32_t next_sample_us = 0;
     StreamReading stream_readings[MAX_STREAM_READINGS];

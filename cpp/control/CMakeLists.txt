@@ -12,7 +12,8 @@ add_executable(yukon_control
 )
 
 target_include_directories(yukon_control PRIVATE ${CMAKE_CURRENT_LIST_DIR})
-target_link_libraries(yukon_control yukon pico_multicore pico_unique_id tinyusb_device pico_usb_reset)
+pico_generate_pio_header(yukon_control ${CMAKE_CURRENT_LIST_DIR}/uart.pio)
+target_link_libraries(yukon_control yukon pico_multicore pico_unique_id tinyusb_device pico_usb_reset hardware_pio)
 target_compile_definitions(yukon_control PRIVATE PICO_ENABLE_USB_RESET_VIA_BAUD_RATE=1)
 
 pico_enable_stdio_usb(yukon_control 0)

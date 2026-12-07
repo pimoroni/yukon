@@ -12,7 +12,10 @@ namespace yukon_control {
 
   static constexpr float SERVO_MIN_DEGREES = -90.0f;
   static constexpr float SERVO_MAX_DEGREES = 90.0f;
-  static constexpr unsigned ENCODERS_PER_PIO = 4;
+  // Big Motor encoders use PIO0 alone, as the UART holds PIO1. Its four state machines cover the four
+  // Big Motors a Yukon can have before their PWM pins clash.
+  static constexpr unsigned ENCODER_PIO = 0;
+  static constexpr unsigned ENCODER_STATE_MACHINES = 4;
 
   struct TypeName {
     const ModuleType* type;
@@ -177,7 +180,7 @@ namespace yukon_control {
   public:
     BigMotorHandler(const ModuleConfig& config, unsigned encoder_index)
       : big_motor(config.frequency > 0.0f ? config.frequency : BigMotorModule::DEFAULT_FREQUENCY,
-                  encoder_index / ENCODERS_PER_PIO, encoder_index % ENCODERS_PER_PIO,
+                  ENCODER_PIO, encoder_index % ENCODER_STATE_MACHINES,
                   config.counts_per_rev > 0.0f ? config.counts_per_rev : BigMotorModule::DEFAULT_COUNTS_PER_REV,
                   true, config.encoder),
         reversed(config.reversed), has_encoder(config.encoder) {}

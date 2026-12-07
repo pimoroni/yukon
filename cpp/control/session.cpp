@@ -35,17 +35,19 @@ namespace yukon_control {
   }
 
   void Session::handle(const Line& line) {
+    // Check if the computer on USB closed its port while in charge, rather than one on the UART
     if(line.kind == Line::DISCONNECTED) {
-      if(state == State::RUNNING) {
+      if(state == State::RUNNING && last_transport == Transport::USB) {
         shut_down("ev disconnect");
       }
       return;
     }
 
     last_line_us = time_us_32();
+    last_transport = line.transport;
 
     if(line.kind == Line::TOO_LONG) {
-      send_line("err TooLong line is over 256 characters");
+      send_line("err TooLong line is over 256 characters", line.transport);
       return;
     }
 
@@ -106,7 +108,13 @@ namespace yukon_control {
       size_t length = strlen(reply);
       snprintf(reply + length, sizeof(reply) - length, "*%u", checksum(reply, length));
     }
-    send_line(reply);
+    send_line(reply, line.transport);
+
+    // Change the baud rate after the reply, so a computer on the UART reads it at the old rate
+    if(pending_baud != 0) {
+      set_uart_baud(pending_baud);
+      pending_baud = 0;
+    }
   }
 
   void Session::poll() {
@@ -312,6 +320,15 @@ namespace yukon_control {
       if(status.ok() && apply) failsafe_ms = (uint32_t)ms;
       return status;
     }
+    if(command.is("baud")) {
+      Status status = expect_words(count, 2, 2);
+      int32_t baud = 0;
+      if(status.ok() && (!parse_int(words[1], baud) || baud < (int32_t)MIN_BAUD || baud > (int32_t)MAX_BAUD)) {
+        status = bad_argument("give a rate from 9600 to 1000000");
+      }
+      if(status.ok() && apply) pending_baud = (uint32_t)baud;
+      return status;
+    }
 
     return Status{"UnknownCommand", ""};
   }
@@ -329,7 +346,7 @@ namespace yukon_control {
     yukon.disable_main_output();
     state = State::READY;
     if(event != nullptr) {
-      send_line(event);
+      send_line(event, last_transport);
     }
   }
 
@@ -555,7 +572,7 @@ namespace yukon_control {
       value.write(text, sizeof(text));
       append_value(sample, sizeof(sample), text);
     }
-    send_sample_line(sample);
+    send_sample_line(sample, last_transport);
   }
 
 }
