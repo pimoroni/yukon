@@ -1,4 +1,4 @@
-# Builds the Yukon C++ library's examples, which is also how CI checks that the library compiles.
+# Builds the C++ library's examples and the Yukon Control firmware, which is how CI checks them.
 #
 #     cmake -S cpp -B build-cpp -DPICO_SDK_PATH=<path to pico-sdk> -DPIMORONI_PICO_PATH=<path to pimoroni-pico>
 #     cmake --build build-cpp
@@ -22,6 +22,7 @@ pico_sdk_init()
 include(yukon/yukon.cmake)
 
 add_subdirectory(examples)
+add_subdirectory(control)
 
 # The flash each program may use, matching the region MicroPython's firmware occupies. Users switch
 # Yukon between C++ programs and MicroPython, and a program reaching past this region would erase

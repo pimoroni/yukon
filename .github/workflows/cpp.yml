@@ -33,6 +33,13 @@ jobs:
       with:
         path: yukon
 
+    # Yukon Control's text handling has no Pico SDK dependency, so it is tested on the runner
+    - name: Yukon Control Protocol Tests
+      shell: bash
+      run: |
+        g++ -std=c++17 -Wall -Wextra -Werror -I yukon/cpp/control yukon/cpp/control/protocol.cpp yukon/cpp/control/tests/protocol_test.cpp -o protocol_test
+        ./protocol_test
+
     - name: Checkout Pico SDK
       uses: actions/checkout@v7
       with:
@@ -70,3 +77,9 @@ jobs:
         ccache --zero-stats || true
         cmake --build build -j 2
         ccache --show-stats || true
+
+    - name: Store the Yukon Control Firmware
+      uses: actions/upload-artifact@v7
+      with:
+        name: yukon_control
+        path: build/control/yukon_control.uf2
