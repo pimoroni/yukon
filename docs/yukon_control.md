@@ -107,7 +107,7 @@ This session drives two Big Motors, in Slots 2 and 3, whose encoders count backw
 < ok
 ```
 
-Any serial terminal can send these by hand, which is a good way to try the commands before writing a program.
+Any serial terminal can send these by hand, which is a good way to try the commands before writing a program. For Python programs to start from, see the [Yukon Control examples](/control/README.md).
 
 
 ## Lines

@@ -95,6 +95,10 @@ There are many examples to get you started with Yukon, located in the examples f
 * [Examples: Modules](/examples/modules/README.md)
 * [Examples: Showcase](/examples/showcase/README.md)
 
+Examples for driving Yukon from a Raspberry Pi or computer, with Yukon running the Yukon Control firmware, are in the control folder:
+
+* [Examples: Yukon Control (Experimental)](/control/README.md)
+
 
 ## Documentation
 
