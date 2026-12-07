@@ -139,15 +139,15 @@ class BigMotorModule(YukonModule):
         self.__count_avg += 1
 
     def get_readings(self):
-        return OrderedDict({
-            "Fault": self.__fault_triggered,
-            "C_max": self.__max_current,
-            "C_min": self.__min_current,
-            "C_avg": self.__avg_current,
-            "T_max": self.__max_temperature,
-            "T_min": self.__min_temperature,
-            "T_avg": self.__avg_temperature
-        })
+        readings = OrderedDict()
+        readings["Fault"] = self.__fault_triggered
+        readings["C_max"] = self.__max_current
+        readings["C_min"] = self.__min_current
+        readings["C_avg"] = self.__avg_current
+        readings["T_max"] = self.__max_temperature
+        readings["T_min"] = self.__min_temperature
+        readings["T_avg"] = self.__avg_temperature
+        return readings
 
     def process_readings(self):
         if self.__count_avg > 0:

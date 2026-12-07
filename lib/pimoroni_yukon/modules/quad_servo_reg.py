@@ -127,12 +127,12 @@ class QuadServoRegModule(YukonModule):
         self.__count_avg += 1
 
     def get_readings(self):
-        return OrderedDict({
-            "PGood": self.__power_good_throughout,
-            "T_max": self.__max_temperature,
-            "T_min": self.__min_temperature,
-            "T_avg": self.__avg_temperature
-        })
+        readings = OrderedDict()
+        readings["PGood"] = self.__power_good_throughout
+        readings["T_max"] = self.__max_temperature
+        readings["T_min"] = self.__min_temperature
+        readings["T_avg"] = self.__avg_temperature
+        return readings
 
     def process_readings(self):
         if self.__count_avg > 0:

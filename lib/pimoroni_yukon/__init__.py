@@ -810,20 +810,21 @@ class Yukon:
             self.print_readings(allowed, excluded, include_modules)
 
     def get_readings(self):
-        return OrderedDict({
-            "Vi_max": self.__max_voltage_in,
-            "Vi_min": self.__min_voltage_in,
-            "Vi_avg": self.__avg_voltage_in,
-            "Vo_max": self.__max_voltage_out,
-            "Vo_min": self.__min_voltage_out,
-            "Vo_avg": self.__avg_voltage_out,
-            "C_max": self.__max_current,
-            "C_min": self.__min_current,
-            "C_avg": self.__avg_current,
-            "T_max": self.__max_temperature,
-            "T_min": self.__min_temperature,
-            "T_avg": self.__avg_temperature
-        })
+        # Filled a key at a time, which keeps the order when precompiled and allocates no pairs
+        readings = OrderedDict()
+        readings["Vi_max"] = self.__max_voltage_in
+        readings["Vi_min"] = self.__min_voltage_in
+        readings["Vi_avg"] = self.__avg_voltage_in
+        readings["Vo_max"] = self.__max_voltage_out
+        readings["Vo_min"] = self.__min_voltage_out
+        readings["Vo_avg"] = self.__avg_voltage_out
+        readings["C_max"] = self.__max_current
+        readings["C_min"] = self.__min_current
+        readings["C_avg"] = self.__avg_current
+        readings["T_max"] = self.__max_temperature
+        readings["T_min"] = self.__min_temperature
+        readings["T_avg"] = self.__avg_temperature
+        return readings
 
     def get_formatted_readings(self, allowed=None, excluded=None, include_modules=True):
         text = logging.format_dict("[Yukon]", self.get_readings(), allowed, excluded)
