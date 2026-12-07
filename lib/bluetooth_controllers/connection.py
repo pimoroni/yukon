@@ -171,6 +171,10 @@ class Connection:
         link_keys.write(self.__key_file, [newest])
         self.__saved = newest
         self.__assigned = newest[0]
+
+        # A controller pairing by itself is still connecting, and paging it now races that and gets
+        # its own connection refused, which switches some pads off. So the first page waits.
+        self.__last_page = ticks_ms()
         print("Saved the link key for", address_text(self.__assigned) + ". From now on just switch it on.")
 
     def __check_supervision(self, now):
