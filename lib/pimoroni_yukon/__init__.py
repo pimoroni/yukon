@@ -171,14 +171,15 @@ class Yukon:
         if logging.level >= logging.LOG_INFO:
             print(f"> Running Yukon {YUKON_VERSION} from {self.__library_source()}, {sys.version.split('; ')[1]}")
 
-        self.__slot_assignments = OrderedDict({
-            SLOT1: None,
-            SLOT2: None,
-            SLOT3: None,
-            SLOT4: None,
-            SLOT5: None,
-            SLOT6: None
-        })
+        # Built from pairs, as a precompiled OrderedDict({...}) loses its order and slot numbers index it
+        self.__slot_assignments = OrderedDict([
+            (SLOT1, None),
+            (SLOT2, None),
+            (SLOT3, None),
+            (SLOT4, None),
+            (SLOT5, None),
+            (SLOT6, None)
+        ])
 
         # Set up the i2c for Qw/st and Breakout Garden
         self.i2c = I2C(0, sda=Pin.board.SDA, scl=Pin.board.SCL, freq=400000)
