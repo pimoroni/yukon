@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
 #include <cstdio>
 #include "hardware/gpio.h"
 #include "tca9555.h"
@@ -20,8 +21,9 @@ namespace pimoroni {
     return adc1_level == ADC_FLOAT && slow1 == IO_HIGH && slow2 == IO_LOW && slow3 == IO_HIGH;
   }
 
-  DualOutputModule::DualOutputModule(bool halt_on_not_pgood)
-    : halt_on_not_pgood(halt_on_not_pgood) {
+  DualOutputModule::DualOutputModule(bool halt_on_not_pgood, float temperature_limit)
+    : halt_on_not_pgood(halt_on_not_pgood)
+    , temperature_limit(std::min(temperature_limit, TEMPERATURE_THRESHOLD)) {
   }
 
   void DualOutputModule::initialise(const Slot& slot, Yukon& yukon) {
@@ -120,9 +122,9 @@ namespace pimoroni {
     }
 
     float temperature_now = read_temperature();
-    if(temperature_now > TEMPERATURE_THRESHOLD) {
-      return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the limit of %sC! Turning off output",
-                       FloatRepr(temperature_now).c_str(), FloatRepr(TEMPERATURE_THRESHOLD).c_str());
+    if(temperature_now > temperature_limit) {
+      return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the set limit of %sC! Turning off output",
+                       FloatRepr(temperature_now).c_str(), FloatRepr(temperature_limit).c_str());
     }
 
     if(last_pgood[0] && !pgood1) {

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include "hardware/pio.h"
@@ -24,13 +25,15 @@ namespace pimoroni {
   }
 
   BigMotorModule::BigMotorModule(float frequency, uint encoder_pio, uint encoder_sm, float counts_per_rev,
-                                 bool init_motor, bool init_encoder)
+                                 bool init_motor, bool init_encoder, float current_limit, float temperature_limit)
     : frequency(frequency)
     , encoder_pio(encoder_pio)
     , encoder_sm(encoder_sm)
     , counts_per_rev(counts_per_rev)
     , init_motor(init_motor)
-    , init_encoder(init_encoder) {
+    , init_encoder(init_encoder)
+    , current_limit(std::min(current_limit, CURRENT_THRESHOLD))
+    , temperature_limit(std::min(temperature_limit, TEMPERATURE_THRESHOLD)) {
     if(init_encoder) {
       if(encoder_pio > 1) {
         panic("encoder_pio out of range. Expected 0 or 1");
@@ -142,15 +145,15 @@ namespace pimoroni {
     }
 
     float current_now = read_current();
-    if(fabsf(current_now) > CURRENT_THRESHOLD) {
-      return set_error(YukonError::OVER_CURRENT, "Current of %sA exceeded the limit of %sA! Turning off output",
-                       FloatRepr(current_now).c_str(), FloatRepr(CURRENT_THRESHOLD).c_str());
+    if(fabsf(current_now) > current_limit) {
+      return set_error(YukonError::OVER_CURRENT, "Current of %sA exceeded the set limit of %sA! Turning off output",
+                       FloatRepr(current_now).c_str(), FloatRepr(current_limit).c_str());
     }
 
     float temperature_now = read_temperature();
-    if(temperature_now > TEMPERATURE_THRESHOLD) {
-      return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the limit of %sC! Turning off output",
-                       FloatRepr(temperature_now).c_str(), FloatRepr(TEMPERATURE_THRESHOLD).c_str());
+    if(temperature_now > temperature_limit) {
+      return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the set limit of %sC! Turning off output",
+                       FloatRepr(temperature_now).c_str(), FloatRepr(temperature_limit).c_str());
     }
 
     // Run some user action based on the latest readings

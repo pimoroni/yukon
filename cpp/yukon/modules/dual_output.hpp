@@ -37,6 +37,7 @@ namespace pimoroni {
     bool halt_on_not_pgood;
 
   private:
+    float temperature_limit;
     uint sw_enable[NUM_OUTPUTS] = {};
     uint power_good[NUM_OUTPUTS] = {};
     bool last_pgood[NUM_OUTPUTS] = {};
@@ -46,7 +47,8 @@ namespace pimoroni {
     uint count_avg = 0;
 
   public:
-    DualOutputModule(bool halt_on_not_pgood = false);
+    // temperature_limit= lowers, but cannot raise, the temperature at which monitor() turns off the output
+    DualOutputModule(bool halt_on_not_pgood = false, float temperature_limit = TEMPERATURE_THRESHOLD);
 
     const ModuleType& type() const override { return TYPE; }
     void initialise(const Slot& slot, Yukon& yukon) override;

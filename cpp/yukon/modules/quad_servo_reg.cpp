@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
 #include <cstdio>
 #include "tca9555.h"
 #include "quad_servo_reg.hpp"
@@ -21,8 +22,9 @@ namespace pimoroni {
     return adc1_level == ADC_HIGH && slow1 == IO_LOW && slow2 == IO_HIGH;
   }
 
-  QuadServoRegModule::QuadServoRegModule(bool init_servos, bool halt_on_not_pgood)
+  QuadServoRegModule::QuadServoRegModule(bool init_servos, bool halt_on_not_pgood, float temperature_limit)
     : halt_on_not_pgood(halt_on_not_pgood)
+    , temperature_limit(std::min(temperature_limit, TEMPERATURE_THRESHOLD))
     , init_servos(init_servos) {
   }
 
@@ -112,9 +114,9 @@ namespace pimoroni {
     }
 
     float temperature_now = read_temperature();
-    if(temperature_now > TEMPERATURE_THRESHOLD) {
-      return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the limit of %sC! Turning off output",
-                       FloatRepr(temperature_now).c_str(), FloatRepr(TEMPERATURE_THRESHOLD).c_str());
+    if(temperature_now > temperature_limit) {
+      return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the set limit of %sC! Turning off output",
+                       FloatRepr(temperature_now).c_str(), FloatRepr(temperature_limit).c_str());
     }
 
     if(last_pgood && !pgood) {

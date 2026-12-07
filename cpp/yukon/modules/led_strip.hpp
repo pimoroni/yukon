@@ -36,6 +36,7 @@ namespace pimoroni {
     bool halt_on_not_pgood;
 
   private:
+    float temperature_limit;
     uint strip_type;
     uint pio_index;
     uint sm;
@@ -57,10 +58,13 @@ namespace pimoroni {
     // Construct a module driving a NEOPIXEL or DOTSTAR strip of num_leds, or two DUAL_NEOPIXEL strips
     // of num_leds each, from the PIO (0 or 1) and state machine (0 to 3) given. A second
     // DUAL_NEOPIXEL strip uses the next state machine. brightness only applies to DOTSTAR.
-    LEDStripModule(uint strip_type, uint pio, uint sm, uint num_leds, float brightness = 1.0f, bool halt_on_not_pgood = false);
+    // temperature_limit= lowers, but cannot raise, the temperature at which monitor() turns off the output.
+    LEDStripModule(uint strip_type, uint pio, uint sm, uint num_leds, float brightness = 1.0f, bool halt_on_not_pgood = false,
+                   float temperature_limit = TEMPERATURE_THRESHOLD);
 
     // Construct a module driving two DUAL_NEOPIXEL strips of different lengths, such as {30, 60}
-    LEDStripModule(uint strip_type, uint pio, uint sm, const uint (&num_leds)[2], float brightness = 1.0f, bool halt_on_not_pgood = false);
+    LEDStripModule(uint strip_type, uint pio, uint sm, const uint (&num_leds)[2], float brightness = 1.0f, bool halt_on_not_pgood = false,
+                   float temperature_limit = TEMPERATURE_THRESHOLD);
 
     const ModuleType& type() const override { return TYPE; }
     const char* name() const override { return module_name; }

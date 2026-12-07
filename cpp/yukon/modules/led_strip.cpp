@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
 #include <cstdio>
 #include "hardware/gpio.h"
 #include "led_strip.hpp"
@@ -19,14 +20,18 @@ namespace pimoroni {
     return adc1_level == ADC_LOW && slow1 == IO_HIGH && slow2 == IO_HIGH && slow3 == IO_HIGH;
   }
 
-  LEDStripModule::LEDStripModule(uint strip_type, uint pio, uint sm, uint num_leds, float brightness, bool halt_on_not_pgood)
+  LEDStripModule::LEDStripModule(uint strip_type, uint pio, uint sm, uint num_leds, float brightness, bool halt_on_not_pgood,
+                                 float temperature_limit)
     : halt_on_not_pgood(halt_on_not_pgood)
+    , temperature_limit(std::min(temperature_limit, TEMPERATURE_THRESHOLD))
     , brightness(brightness) {
     setup(strip_type, pio, sm, num_leds, num_leds, false);
   }
 
-  LEDStripModule::LEDStripModule(uint strip_type, uint pio, uint sm, const uint (&num_leds)[2], float brightness, bool halt_on_not_pgood)
+  LEDStripModule::LEDStripModule(uint strip_type, uint pio, uint sm, const uint (&num_leds)[2], float brightness, bool halt_on_not_pgood,
+                                 float temperature_limit)
     : halt_on_not_pgood(halt_on_not_pgood)
+    , temperature_limit(std::min(temperature_limit, TEMPERATURE_THRESHOLD))
     , brightness(brightness) {
     setup(strip_type, pio, sm, num_leds[0], num_leds[1], true);
   }
@@ -161,9 +166,9 @@ namespace pimoroni {
     }
 
     float temperature_now = read_temperature();
-    if(temperature_now > TEMPERATURE_THRESHOLD) {
-      return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the limit of %sC! Turning off output",
-                       FloatRepr(temperature_now).c_str(), FloatRepr(TEMPERATURE_THRESHOLD).c_str());
+    if(temperature_now > temperature_limit) {
+      return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the set limit of %sC! Turning off output",
+                       FloatRepr(temperature_now).c_str(), FloatRepr(temperature_limit).c_str());
     }
 
     if(last_pgood && !pgood) {

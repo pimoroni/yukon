@@ -29,6 +29,7 @@ namespace pimoroni {
   private:
     uint pio_index;
     uint sm;
+    float temperature_limit;
     std::optional<WavPlayer> wav_player;
 
     uint amp_en = 0;
@@ -44,8 +45,9 @@ namespace pimoroni {
 
   public:
     // Construct a module playing audio from the PIO (0 or 1) and state machine (0 to 3) given, where the
-    // Python library takes an I2S ID
-    AudioAmpModule(uint pio, uint sm);
+    // Python library takes an I2S ID. temperature_limit= lowers, but cannot raise, the temperature at
+    // which monitor() turns off the output.
+    AudioAmpModule(uint pio, uint sm, float temperature_limit = TEMPERATURE_THRESHOLD);
 
     const ModuleType& type() const override { return TYPE; }
     void initialise(const Slot& slot, Yukon& yukon) override;

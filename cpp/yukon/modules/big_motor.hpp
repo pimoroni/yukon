@@ -46,6 +46,8 @@ namespace pimoroni {
     float counts_per_rev;
     bool init_motor;
     bool init_encoder;
+    float current_limit;
+    float temperature_limit;
 
     std::optional<motor::Motor> motor_object;
     std::optional<encoder::Encoder> encoder_object;
@@ -57,8 +59,11 @@ namespace pimoroni {
     uint count_avg = 0;
 
   public:
+    // current_limit= and temperature_limit= lower, but cannot raise, the current and temperature at which
+    // monitor() turns off the output
     BigMotorModule(float frequency = DEFAULT_FREQUENCY, uint encoder_pio = 0, uint encoder_sm = 0,
-                   float counts_per_rev = DEFAULT_COUNTS_PER_REV, bool init_motor = true, bool init_encoder = true);
+                   float counts_per_rev = DEFAULT_COUNTS_PER_REV, bool init_motor = true, bool init_encoder = true,
+                   float current_limit = CURRENT_THRESHOLD, float temperature_limit = TEMPERATURE_THRESHOLD);
 
     const ModuleType& type() const override { return TYPE; }
     uint8_t pwm_fast_pins() const override { return init_motor ? (FAST_PIN_3 | FAST_PIN_4) : 0; }

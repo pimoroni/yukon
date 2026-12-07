@@ -578,7 +578,7 @@ namespace pimoroni {
     }
 
     if(voltage_in > voltage_limit) {
-      return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %sV exceeds the user set limit of %sV! Aborting enable output",
+      return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %sV exceeds the set limit of %sV! Aborting enable output",
                        FloatRepr(voltage_in).c_str(), FloatRepr(voltage_limit).c_str());
     }
 
@@ -611,7 +611,7 @@ namespace pimoroni {
           return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Output voltage of %sV exceeded the maximum of %sV! Turning off output",
                            FloatRepr(new_voltage).c_str(), FloatRepr(ABSOLUTE_MAX_VOLTAGE_LIMIT).c_str());
         }
-        return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Output voltage of %sV exceeded the user set limit of %sV! Turning off output",
+        return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Output voltage of %sV exceeded the set limit of %sV! Turning off output",
                          FloatRepr(new_voltage).c_str(), FloatRepr(voltage_limit).c_str());
       }
 
@@ -763,7 +763,7 @@ namespace pimoroni {
         return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %sV exceeded the maximum of %sV! Turning off output",
                          FloatRepr(voltage_in).c_str(), FloatRepr(ABSOLUTE_MAX_VOLTAGE_LIMIT).c_str());
       }
-      return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %sV exceeded the user set limit of %sV! Turning off output",
+      return set_error(YukonError::OVER_VOLTAGE, "[Yukon] Input voltage of %sV exceeded the set limit of %sV! Turning off output",
                        FloatRepr(voltage_in).c_str(), FloatRepr(voltage_limit).c_str());
     }
 
@@ -796,7 +796,7 @@ namespace pimoroni {
     float current = read_current();
     if(current > current_limit) {
       disable_main_output();
-      return set_error(YukonError::OVER_CURRENT, "[Yukon] Current of %sA exceeded the user set limit of %sA! Turning off output",
+      return set_error(YukonError::OVER_CURRENT, "[Yukon] Current of %sA exceeded the set limit of %sA! Turning off output",
                        FloatRepr(current).c_str(), FloatRepr(current_limit).c_str());
     }
 
@@ -804,7 +804,7 @@ namespace pimoroni {
     float temperature = read_temperature();
     if(temperature > temperature_limit) {
       disable_main_output();
-      return set_error(YukonError::OVER_TEMPERATURE, "[Yukon] Temperature of %sC exceeded the user set limit of %sC! Turning off output",
+      return set_error(YukonError::OVER_TEMPERATURE, "[Yukon] Temperature of %sC exceeded the set limit of %sC! Turning off output",
                        FloatRepr(temperature).c_str(), FloatRepr(temperature_limit).c_str());
     }
 

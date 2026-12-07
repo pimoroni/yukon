@@ -38,6 +38,7 @@ namespace pimoroni {
     bool halt_on_not_pgood;
 
   private:
+    float temperature_limit;
     bool init_servos;
     std::optional<servo::Servo> servo_objects[NUM_SERVOS];
     uint power_en = 0;
@@ -49,7 +50,8 @@ namespace pimoroni {
     uint count_avg = 0;
 
   public:
-    QuadServoRegModule(bool init_servos = true, bool halt_on_not_pgood = false);
+    // temperature_limit= lowers, but cannot raise, the temperature at which monitor() turns off the output
+    QuadServoRegModule(bool init_servos = true, bool halt_on_not_pgood = false, float temperature_limit = TEMPERATURE_THRESHOLD);
 
     const ModuleType& type() const override { return TYPE; }
     uint8_t pwm_fast_pins() const override { return init_servos ? (FAST_PIN_1 | FAST_PIN_2 | FAST_PIN_3 | FAST_PIN_4) : 0; }

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include <algorithm>
 #include <cstdio>
 #include "pico/stdlib.h"
 #include "audio_amp.hpp"
@@ -36,9 +37,10 @@ namespace pimoroni {
     return adc1_level == ADC_FLOAT && slow1 == IO_LOW && slow2 == IO_HIGH && slow3 == IO_HIGH;
   }
 
-  AudioAmpModule::AudioAmpModule(uint pio, uint sm)
+  AudioAmpModule::AudioAmpModule(uint pio, uint sm, float temperature_limit)
     : pio_index(pio)
-    , sm(sm) {
+    , sm(sm)
+    , temperature_limit(std::min(temperature_limit, TEMPERATURE_THRESHOLD)) {
     if(pio > 1) {
       panic("pio out of range. Expected 0 or 1");
     }
@@ -188,9 +190,9 @@ namespace pimoroni {
     wav_player->update();
 
     float temperature_now = read_temperature();
-    if(temperature_now > TEMPERATURE_THRESHOLD) {
-      return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the limit of %sC! Turning off output",
-                       FloatRepr(temperature_now).c_str(), FloatRepr(TEMPERATURE_THRESHOLD).c_str());
+    if(temperature_now > temperature_limit) {
+      return set_error(YukonError::OVER_TEMPERATURE, "Temperature of %sC exceeded the set limit of %sC! Turning off output",
+                       FloatRepr(temperature_now).c_str(), FloatRepr(temperature_limit).c_str());
     }
 
     // Run some user action based on the latest readings

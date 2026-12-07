@@ -52,6 +52,7 @@ namespace pimoroni {
     float frequency;
     float chosen_current_limit;
     bool init_motors;
+    float temperature_limit;
 
     std::optional<motor::Motor> motor_objects[NUM_MOTORS];
     uint motors_en = 0;
@@ -63,7 +64,9 @@ namespace pimoroni {
     uint count_avg = 0;
 
   public:
-    DualMotorModule(float frequency = DEFAULT_FREQUENCY, float current_limit = DEFAULT_CURRENT_LIMIT, bool init_motors = true);
+    // temperature_limit= lowers, but cannot raise, the temperature at which monitor() turns off the output
+    DualMotorModule(float frequency = DEFAULT_FREQUENCY, float current_limit = DEFAULT_CURRENT_LIMIT, bool init_motors = true,
+                    float temperature_limit = TEMPERATURE_THRESHOLD);
 
     const ModuleType& type() const override { return TYPE; }
     uint8_t pwm_fast_pins() const override { return init_motors ? (FAST_PIN_1 | FAST_PIN_2 | FAST_PIN_3 | FAST_PIN_4) : 0; }

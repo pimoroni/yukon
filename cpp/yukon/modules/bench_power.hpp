@@ -45,6 +45,7 @@ namespace pimoroni {
     bool halt_on_not_pgood;
 
   private:
+    float temperature_limit;
     uint voltage_pwm = 0;
     uint32_t voltage_pwm_top = 0;
     uint power_en = 0;
@@ -56,7 +57,8 @@ namespace pimoroni {
     uint count_avg = 0;
 
   public:
-    BenchPowerModule(bool halt_on_not_pgood = false);
+    // temperature_limit= lowers, but cannot raise, the temperature at which monitor() turns off the output
+    BenchPowerModule(bool halt_on_not_pgood = false, float temperature_limit = TEMPERATURE_THRESHOLD);
 
     const ModuleType& type() const override { return TYPE; }
     uint8_t pwm_fast_pins() const override { return FAST_PIN_2; }
