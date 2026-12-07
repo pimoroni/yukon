@@ -191,7 +191,7 @@ class WavPlayer:
             shape = (shape, )
 
         # Create a buffer containing the pure tone samples
-        samples_per_cycle = self.TONE_SAMPLE_RATE // frequency
+        samples_per_cycle = int(self.TONE_SAMPLE_RATE // frequency)  # A float frequency gives a float result
         sample_size_in_bytes = self.TONE_BITS_PER_SAMPLE // 8
         samples = bytearray(self.TONE_FULL_WAVES * samples_per_cycle * sample_size_in_bytes)
         maximum = (pow(2, self.TONE_BITS_PER_SAMPLE) // 2 - 1) * amplitude
