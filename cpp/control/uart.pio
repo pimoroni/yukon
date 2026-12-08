@@ -1,0 +1,71 @@
+; SPDX-FileCopyrightText: 2020 Raspberry Pi (Trading) Ltd.
+; SPDX-FileCopyrightText: 2026 Christopher Parrott for Pimoroni Ltd
+;
+; SPDX-License-Identifier: BSD-3-Clause
+
+; A UART on any two pins, 8 data bits, no parity and 1 stop bit, for Yukon Control's link on the
+; expansion header. Each bit lasts 8 state machine cycles.
+
+; Adapted from pico-examples' pio/uart_tx and pio/uart_rx, whose BSD-3-Clause licence this file
+; keeps. The receiver leaves out their framing error interrupt, and the setup adds a pull-up on the
+; receive pin and the baud rate change.
+
+.program uart_tx
+.side_set 1 opt
+    pull       side 1 [7]       ; Hold the stop bit, or idle high until a byte arrives
+    set x, 7   side 0 [7]       ; Send the start bit while loading the bit count
+bit_loop:
+    out pins, 1                 ; Send one data bit, least significant first
+    jmp x-- bit_loop   [6]
+
+.program uart_rx
+start:
+    wait 0 pin 0                ; Wait for a start bit
+    set x, 7           [10]     ; Load the bit count, then wait until the middle of the first bit
+bit_loop:
+    in pins, 1
+    jmp x-- bit_loop   [6]
+    jmp pin good_stop           ; Check the stop bit is high
+    wait 1 pin 0                ; A framing error or a break, so wait for idle and drop the byte
+    jmp start
+good_stop:
+    push
+
+
+% c-sdk {
+#include "hardware/clocks.h"
+
+static inline void uart_tx_program_init(PIO pio, uint sm, uint offset, uint pin, uint baud) {
+    pio_sm_set_pins_with_mask(pio, sm, 1u << pin, 1u << pin);
+    pio_sm_set_pindirs_with_mask(pio, sm, 1u << pin, 1u << pin);
+    pio_gpio_init(pio, pin);
+
+    pio_sm_config c = uart_tx_program_get_default_config(offset);
+    sm_config_set_out_shift(&c, true, false, 32);
+    sm_config_set_out_pins(&c, pin, 1);
+    sm_config_set_sideset_pins(&c, pin);
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);
+    sm_config_set_clkdiv(&c, (float)clock_get_hz(clk_sys) / (8 * baud));
+    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_set_enabled(pio, sm, true);
+}
+
+static inline void uart_rx_program_init(PIO pio, uint sm, uint offset, uint pin, uint baud) {
+    pio_sm_set_consecutive_pindirs(pio, sm, pin, 1, false);
+    pio_gpio_init(pio, pin);
+    gpio_pull_up(pin);
+
+    pio_sm_config c = uart_rx_program_get_default_config(offset);
+    sm_config_set_in_pins(&c, pin);
+    sm_config_set_jmp_pin(&c, pin);
+    sm_config_set_in_shift(&c, true, false, 32);
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_RX);
+    sm_config_set_clkdiv(&c, (float)clock_get_hz(clk_sys) / (8 * baud));
+    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_set_enabled(pio, sm, true);
+}
+
+static inline void uart_program_set_baud(PIO pio, uint sm, uint baud) {
+    pio_sm_set_clkdiv(pio, sm, (float)clock_get_hz(clk_sys) / (8 * baud));
+}
+%}

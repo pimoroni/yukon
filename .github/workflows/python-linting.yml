@@ -23,3 +23,8 @@ jobs:
       shell: bash
       run: |
         python3 -m flake8 --show-source --ignore E501,E201,E241,E222,E116,E266,F401 lib/
+
+    - name: Lint Yukon Control Examples
+      shell: bash
+      run: |
+        python3 -m flake8 --show-source --ignore E501,E201,E241,E222,E116,E266 control/

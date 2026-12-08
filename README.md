@@ -95,6 +95,10 @@ There are many examples to get you started with Yukon, located in the examples f
 * [Examples: Modules](/examples/modules/README.md)
 * [Examples: Showcase](/examples/showcase/README.md)
 
+Examples for driving Yukon from a Raspberry Pi or computer, with Yukon running the Yukon Control firmware, are in the control folder:
+
+* [Examples: Yukon Control (Experimental)](/control/README.md)
+
 
 ## Documentation
 
@@ -104,6 +108,7 @@ To find out more about how Yukon works, the following documentation is available
 * [Docs: Module Detection](/docs/module_detection.md)
 * [Docs: Library in ROMFS](/docs/romfs.md)
 * [Docs: Bluetooth Controllers](/docs/bluetooth_controllers.md)
+* [Docs: Yukon Control Protocol (Experimental)](/docs/yukon_control.md), for driving Yukon from a Raspberry Pi or computer
 
 ## Library Reference
 
