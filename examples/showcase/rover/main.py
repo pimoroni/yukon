@@ -1,14 +1,17 @@
 import time
-from machine import Pin, UART
+from machine import Pin
 from pimoroni_yukon import Yukon
 from pimoroni_yukon import SLOT6 as LEFT_SLOT
 from pimoroni_yukon import SLOT1 as RIGHT_SLOT
 from pimoroni_yukon import SLOT5 as LED_SLOT
-from pimoroni_yukon import SLOT3 as BT_BUZZ_SLOT
-from pimoroni_yukon.modules import BigMotorModule, LEDStripModule
+from pimoroni_yukon import SLOT4 as WIRELESS_SLOT
+from pimoroni_yukon import SLOT3 as BUZZER_SLOT
+from pimoroni_yukon.modules import BigMotorModule, LEDStripModule, RM2WirelessModule
 from pimoroni_yukon import ticks_ms, ticks_add
 from pimoroni_yukon.logging import LOG_WARN
-from commander import JoyBTCommander
+from bluetooth_controllers.connection import Connection, is_gamepad
+from bluetooth_controllers.gamepad_mappings import create_8bitdo_sn30_pro_plus_xinput
+from controls import triggers, sticks, mix, usable
 
 """
 A showcase of Yukon as a differential drive rover.
@@ -18,10 +21,15 @@ and the other to control the right side motors.
 There is a LED Strip module controlling left and right strips that represent
 each side's speed as a colour from green -> blue -> red. Additionally, there is
 a proto module wired up to a buzzer to alert the user to the battery voltage getting
-too low, which also exposes the UART for connection to a bluetooth serial transceiver.
+too low, and a RM2 Wireless Module for reaching the game pad.
 
-The program receives commands from the JoyBTCommander Android App and converts them to
-motor speeds. it also sends the voltage, current, and temperature of Yukon back to the App.
+The program is driven by a Bluetooth game pad paired straight to the board. The first time,
+put the pad into pairing mode and Yukon finds it, pairs, and saves the link key to a file on
+the board. From then on switching the pad on is enough. Hold "A" while the program starts to
+pair a different pad. LED A is lit whenever the rover is waiting for the pad, and the motors
+coast to a stop while it is.
+
+The pad's Plus button swaps between driving on the sticks and driving on the triggers.
 
 Press "Boot/User" to exit the program, only if the buzzer is not sounding.
 If the buzzer sounds, disconnect power as soon as possible!
@@ -33,15 +41,17 @@ TIMESTEP = 1 / UPDATES
 TIMESTEP_MS = int(TIMESTEP * 1000)
 MOTOR_SPEED = 0.4                       # The top speed to drive each motor at
 
+PAD_MAPPING = create_8bitdo_sn30_pro_plus_xinput    # The mapping function for the pad in use, see gamepad_mappings.py
+CONTROL_SCHEMES = (triggers, sticks)    # The ways to drive, the first one to start with, see controls.py
+SCHEME_BUTTON = "Plus"                  # The pad button that swaps to the next way of driving
+KEY_FILE = "/gamepad_key.txt"           # The file holding the paired pad's link key
+SUPERVISION_MS = 2000                   # How long a silent pad may hold the link before it counts as gone
+
 STRIP_TYPE = LEDStripModule.NEOPIXEL    # The type of LED strip being driven
 STRIP_PIO = 0                           # The PIO system to use (0 or 1) to drive the strip
 STRIP_SM = 0                            # The State Machines (SM) to use to drive the strip
 LEDS_PER_STRIP = 120                    # How many LEDs are on the strip
 SPEED_HUE_RANGE = 1.5                   # The speed range that will result in the full green -> blue -> red hue range
-
-BT_UART_ID = 1                          # The ID of the hardware UART to use for bluetooth comms via a serial tranceiver
-BT_BAUDRATE = 9600                      # The baudrate of the bluetooth serial tranceiver's serial
-BT_NO_COMMS_TIMEOUT = 1.0               # How long to wait after receiving data, to assume the transmitting device has disconnected
 
 LOW_VOLTAGE_LEVEL = 10.0                # The voltage below which the program will terminate and start the buzzer
 BUZZER_PERIOD = 0.5                     # The time between each buzz of the low voltage alarm
@@ -50,19 +60,32 @@ BUZZER_DUTY = 0.5                       # The percentage of the time that the bu
 # Variables
 yukon = Yukon(logging_level=LOG_WARN)               # Create a Yukon object with the logging level set to warnings to reduce print outputs
 left_driver = BigMotorModule(init_encoder=False)    # Create the left side BigMotorDriver object, without the encoder
-right_driver = BigMotorModule(init_encoder=False)   # Create the left side BigMotorDriver object, without the encoder
+right_driver = BigMotorModule(init_encoder=False)   # Create the right side BigMotorDriver object, without the encoder
 led_module = LEDStripModule(STRIP_TYPE,             # Create a LEDStripModule object, with the details of the attached strip
                             STRIP_PIO,
                             STRIP_SM,
                             LEDS_PER_STRIP)
+wireless_module = RM2WirelessModule()               # Create a RM2WirelessModule object, which checks this is a wireless build
 
-controller = JoyBTCommander(UART(BT_UART_ID,        # Create a JoyBTCommander object, providing it with
-                            tx=BT_BUZZ_SLOT.FAST1,  # a UART object for the serial bluetooth tranceiver
-                            rx=BT_BUZZ_SLOT.FAST2,
-                            baudrate=BT_BAUDRATE),
-                            BT_NO_COMMS_TIMEOUT)
-buzzer = BT_BUZZ_SLOT.FAST3                         # The pin the low voltage buzzer is attached to
-exited_due_to_low_voltage = True                    # Record if the program exited due to low voltage (assume true to start)
+connection = Connection(is_gamepad, KEY_FILE,      # Create a Connection that keeps the game pad connected
+                        supervision_ms=SUPERVISION_MS)
+pad = PAD_MAPPING()                     # The pad's controls, decoded from its reports
+schemes = [s for s in CONTROL_SCHEMES if usable(s, pad)]  # The ways to drive that this pad has the axes for
+buzzer = BUZZER_SLOT.FAST3              # The pin the low voltage buzzer is attached to
+exited_due_to_low_voltage = True        # Record if the program exited due to low voltage (assume true to start)
+last_speeds = None                      # The speeds the LEDs were last coloured for
+scheme = 0                              # Which of schemes is driving
+
+# Check if the pad can drive the rover at all
+if not schemes:
+    raise ValueError("The pad mapping has none of the axes the control schemes read, see controls.py")
+
+
+def next_scheme():
+    """Swap to the next way of driving, on a press of the pad's scheme button."""
+    global scheme
+    scheme = (scheme + 1) % len(schemes)
+    print("Driving with the", schemes[scheme].__name__)
 
 
 # Function for mapping a value from one range to another
@@ -70,22 +93,30 @@ def map_float(input, in_min, in_max, out_min, out_max):
     return (((input - in_min) * (out_max - out_min)) / (in_max - in_min)) + out_min
 
 
-# Function that gets called when no communication have been received for a given time
-def no_comms_callback():
-    # Disable both motors, causing them to coast to a stop
+def stop_driving():
+    """Disable both motors, causing them to coast to a stop, and grey out the LEDs."""
+    global last_speeds
     left_driver.motor.disable()
     right_driver.motor.disable()
 
+    if last_speeds is not None:
+        last_speeds = None
+        for led in range(led_module.strip.num_leds()):
+            led_module.strip.set_rgb(led, 128, 128, 128)
+        led_module.strip.update()
 
-# Function that gets called when new joystick data is received
-def joystick_callback(x, y):
-    x *= y      # Prevent turning on the spot (which the chassis cannot achieve) by scaling the side input by the forward input
 
-    # Update the left and right motor speeds based on the forward and side inputs
-    left_speed = -y - x
-    right_speed = y - x
+def drive(forward, steer):
+    """Set the motor speeds for a forward and steering input, and colour the LEDs to match."""
+    global last_speeds
+    left_speed, right_speed = mix(forward, steer)
     left_driver.motor.speed(left_speed * MOTOR_SPEED)
     right_driver.motor.speed(right_speed * MOTOR_SPEED)
+
+    # Redrawing the strip only when a speed changes leaves the loop free at a standstill
+    if last_speeds == (left_speed, right_speed):
+        return
+    last_speeds = (left_speed, right_speed)
 
     MID_LED = led_module.strip.num_leds() // 2
 
@@ -102,22 +133,27 @@ def joystick_callback(x, y):
     led_module.strip.update()       # Send the new colours to the LEDs
 
 
-# Assign timeout and joystick callbacks to the controller
-controller.set_timeout_callback(no_comms_callback)
-controller.set_joystick_callback(joystick_callback)
-
 # Ensure the input voltage is above the low level
 if yukon.read_input_voltage() > LOW_VOLTAGE_LEVEL:
     exited_due_to_low_voltage = False
 
     # Wrap the code in a try block, to catch any exceptions (including KeyboardInterrupt)
     try:
-        # Register the SerialServoModule objects with their respective slots
+        # Register the module objects with their respective slots
         yukon.register_with_slot(left_driver, LEFT_SLOT)
         yukon.register_with_slot(right_driver, RIGHT_SLOT)
         yukon.register_with_slot(led_module, LED_SLOT)
+        yukon.register_with_slot(wireless_module, WIRELESS_SLOT)
 
         yukon.verify_and_initialise()           # Verify that modules are attached to Yukon, and initialise them
+
+        # Switch Bluetooth on, pairing a new pad if A is held. A pad only reports when a control
+        # moves, so SUPERVISION_MS decides how long the rover can keep driving on its last report.
+        connection.start(pair=yukon.is_pressed('A'))
+
+        pad.on_button(SCHEME_BUTTON, pressed=next_scheme)
+        print("Driving with the", schemes[scheme].__name__)
+
         yukon.enable_main_output()              # Turn on power to the module slots
 
         # Enable the drivers and regulators on all modules
@@ -130,15 +166,17 @@ if yukon.read_input_voltage() > LOW_VOLTAGE_LEVEL:
         # Loop until the BOOT/USER button is pressed
         while not yukon.is_boot_pressed():
 
-            controller.check_receive()          # Check the controller for any new inputs
-            print(f"LSpeed = {0.0 - left_driver.motor.speed()}, RSpeed = {right_driver.motor.speed()}", end=", ")
-
-            # Set the LEDs to a static colour if there is no controller connected
-            if not controller.is_connected():
-                # Update all the LEDs to show the same colour
-                for led in range(led_module.strip.num_leds()):
-                    led_module.strip.set_rgb(led, 128, 128, 128)
-                led_module.strip.update()
+            if connection.update():
+                yukon.set_led('A', False)
+                pad.update()                    # Decode every report the pad has sent since the last loop
+                drive(*schemes[scheme](pad))
+                print(f"LSpeed = {0.0 - left_driver.motor.speed()}, RSpeed = {right_driver.motor.speed()}", end=", ")
+            else:
+                # Without a pad the rover must not drive, so it stops while the connection is made
+                yukon.set_led('A', True)
+                stop_driving()
+                pad.reset()
+                print("Waiting for a pad", end=", ")
 
             try:
                 # Advance the current time by a number of milliseconds
@@ -168,15 +206,9 @@ if yukon.read_input_voltage() > LOW_VOLTAGE_LEVEL:
                 exited_due_to_low_voltage = True
                 break           # Break out of the loop
 
-            # Convert the average voltage, current, and temperature to text to display on the controller
-            voltage_text = "{:.2f}V".format(round(readings["Vi_avg"], 2))
-            current_text = "{:.2f}A".format(round(readings["C_avg"], 2))
-            temperature_text = "{:.2f}°C".format(round(readings["T_avg"], 2))
-
-            # Send the converted data back to the controller
-            controller.send_fields(voltage_text, current_text, temperature_text)
-
     finally:
+        connection.stop()           # Disconnect the pad and switch Bluetooth off
+
         # Put the board back into a safe state, regardless of how the program may have ended
         yukon.reset()
 else:
