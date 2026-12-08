@@ -131,15 +131,15 @@ class BenchPowerModule(YukonModule):
         self.__count_avg += 1
 
     def get_readings(self):
-        return OrderedDict({
-            "PGood": self.__power_good_throughout,
-            "Vo_max": self.__max_voltage_out,
-            "Vo_min": self.__min_voltage_out,
-            "Vo_avg": self.__avg_voltage_out,
-            "T_max": self.__max_temperature,
-            "T_min": self.__min_temperature,
-            "T_avg": self.__avg_temperature
-        })
+        readings = OrderedDict()
+        readings["PGood"] = self.__power_good_throughout
+        readings["Vo_max"] = self.__max_voltage_out
+        readings["Vo_min"] = self.__min_voltage_out
+        readings["Vo_avg"] = self.__avg_voltage_out
+        readings["T_max"] = self.__max_temperature
+        readings["T_min"] = self.__min_temperature
+        readings["T_avg"] = self.__avg_temperature
+        return readings
 
     def process_readings(self):
         if self.__count_avg > 0:

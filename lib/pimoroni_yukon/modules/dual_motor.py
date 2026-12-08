@@ -43,18 +43,19 @@ class DualMotorModule(YukonModule):
         self.__init_motors = init_motors
         self.__temperature_limit = min(temperature_limit, self.TEMPERATURE_THRESHOLD)
 
-        # An ascending order list of current limits with the pin states to achieve them
-        self.__current_limit_states = OrderedDict({
-            self.CURRENT_LIMIT_1: (0, 0),
-            self.CURRENT_LIMIT_2: (-1, 0),
-            self.CURRENT_LIMIT_3: (0, -1),
-            self.CURRENT_LIMIT_4: (1, 0),
-            self.CURRENT_LIMIT_5: (-1, -1),
-            self.CURRENT_LIMIT_6: (0, 1),
-            self.CURRENT_LIMIT_7: (1, -1),
-            self.CURRENT_LIMIT_8: (-1, 1),
-            self.CURRENT_LIMIT_9: (1, 1),
-        })
+        # An ascending order list of current limits with the pin states to achieve them. It is built
+        # from pairs, as a precompiled OrderedDict({...}) loses its order
+        self.__current_limit_states = OrderedDict([
+            (self.CURRENT_LIMIT_1, (0, 0)),
+            (self.CURRENT_LIMIT_2, (-1, 0)),
+            (self.CURRENT_LIMIT_3, (0, -1)),
+            (self.CURRENT_LIMIT_4, (1, 0)),
+            (self.CURRENT_LIMIT_5, (-1, -1)),
+            (self.CURRENT_LIMIT_6, (0, 1)),
+            (self.CURRENT_LIMIT_7, (1, -1)),
+            (self.CURRENT_LIMIT_8, (-1, 1)),
+            (self.CURRENT_LIMIT_9, (1, 1)),
+        ])
 
     def peripherals(self, slot):
         return super().peripherals(slot) if self.__init_motors else set()
@@ -173,12 +174,12 @@ class DualMotorModule(YukonModule):
         self.__count_avg += 1
 
     def get_readings(self):
-        return OrderedDict({
-            "Fault": self.__fault_triggered,
-            "T_max": self.__max_temperature,
-            "T_min": self.__min_temperature,
-            "T_avg": self.__avg_temperature,
-        })
+        readings = OrderedDict()
+        readings["Fault"] = self.__fault_triggered
+        readings["T_max"] = self.__max_temperature
+        readings["T_min"] = self.__min_temperature
+        readings["T_avg"] = self.__avg_temperature
+        return readings
 
     def process_readings(self):
         if self.__count_avg > 0:

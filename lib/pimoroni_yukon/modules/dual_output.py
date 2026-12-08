@@ -134,13 +134,13 @@ class DualOutputModule(YukonModule):
         self.__count_avg += 1
 
     def get_readings(self):
-        return OrderedDict({
-            "PGood1": self.__power_good_throughout1,
-            "PGood2": self.__power_good_throughout2,
-            "T_max": self.__max_temperature,
-            "T_min": self.__min_temperature,
-            "T_avg": self.__avg_temperature
-        })
+        readings = OrderedDict()
+        readings["PGood1"] = self.__power_good_throughout1
+        readings["PGood2"] = self.__power_good_throughout2
+        readings["T_max"] = self.__max_temperature
+        readings["T_min"] = self.__min_temperature
+        readings["T_avg"] = self.__avg_temperature
+        return readings
 
     def process_readings(self):
         if self.__count_avg > 0:

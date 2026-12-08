@@ -171,14 +171,15 @@ class Yukon:
         if logging.level >= logging.LOG_INFO:
             print(f"> Running Yukon {YUKON_VERSION} from {self.__library_source()}, {sys.version.split('; ')[1]}")
 
-        self.__slot_assignments = OrderedDict({
-            SLOT1: None,
-            SLOT2: None,
-            SLOT3: None,
-            SLOT4: None,
-            SLOT5: None,
-            SLOT6: None
-        })
+        # Built from pairs, as a precompiled OrderedDict({...}) loses its order and slot numbers index it
+        self.__slot_assignments = OrderedDict([
+            (SLOT1, None),
+            (SLOT2, None),
+            (SLOT3, None),
+            (SLOT4, None),
+            (SLOT5, None),
+            (SLOT6, None)
+        ])
 
         # Set up the i2c for Qw/st and Breakout Garden
         self.i2c = I2C(0, sda=Pin.board.SDA, scl=Pin.board.SCL, freq=400000)
@@ -809,20 +810,21 @@ class Yukon:
             self.print_readings(allowed, excluded, include_modules)
 
     def get_readings(self):
-        return OrderedDict({
-            "Vi_max": self.__max_voltage_in,
-            "Vi_min": self.__min_voltage_in,
-            "Vi_avg": self.__avg_voltage_in,
-            "Vo_max": self.__max_voltage_out,
-            "Vo_min": self.__min_voltage_out,
-            "Vo_avg": self.__avg_voltage_out,
-            "C_max": self.__max_current,
-            "C_min": self.__min_current,
-            "C_avg": self.__avg_current,
-            "T_max": self.__max_temperature,
-            "T_min": self.__min_temperature,
-            "T_avg": self.__avg_temperature
-        })
+        # Filled a key at a time, which keeps the order when precompiled and allocates no pairs
+        readings = OrderedDict()
+        readings["Vi_max"] = self.__max_voltage_in
+        readings["Vi_min"] = self.__min_voltage_in
+        readings["Vi_avg"] = self.__avg_voltage_in
+        readings["Vo_max"] = self.__max_voltage_out
+        readings["Vo_min"] = self.__min_voltage_out
+        readings["Vo_avg"] = self.__avg_voltage_out
+        readings["C_max"] = self.__max_current
+        readings["C_min"] = self.__min_current
+        readings["C_avg"] = self.__avg_current
+        readings["T_max"] = self.__max_temperature
+        readings["T_min"] = self.__min_temperature
+        readings["T_avg"] = self.__avg_temperature
+        return readings
 
     def get_formatted_readings(self, allowed=None, excluded=None, include_modules=True):
         text = logging.format_dict("[Yukon]", self.get_readings(), allowed, excluded)
