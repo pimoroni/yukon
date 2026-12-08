@@ -11,6 +11,7 @@ These are the micropython examples for the [Big Motor + Encoder Module for Yukon
   - [Position Control](#position-control)
   - [Velocity Control](#velocity-control)
   - [Position on Velocity Control](#position-on-velocity-control)
+  - [Pot Motor](#pot-motor)
 - [Brushless Motors (Experimental)](#brushless-motors-experimental)
   - [Brushless Motor](#brushless-motor)
   - [Brushless Cluster](#brushless-cluster)
@@ -62,6 +63,16 @@ This uses a Big Motor + Encoder Module connected to Slot1.
 
 Drive a motor smoothly between random positions, with velocity limits, with the help of it's attached encoder and PID control.
 This uses a Big Motor + Encoder Module connected to Slot1.
+
+
+### Pot Motor
+[pot_motor.py](pot_motor.py)
+
+Drive a motor from a Big Motor + Encoder Module connected to Slot5 by turning
+a Potentiometer + RGB Module connected to Slot2.
+The centre of the potentiometer's travel stops the motor, and either end drives it at full speed.
+The potentiometer's LED shows white when stopped, turning red as the motor drives forward and blue as it drives backward.
+The motor only starts once the potentiometer is turned to its centre, with its LED flashing white until then.
 
 
 ## Brushless Motors (Experimental)

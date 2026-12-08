@@ -9,6 +9,7 @@ These are the micropython examples for the [Dual Motor / Bipolar Stepper Module 
   - [Multiple Motors](#multiple-motors)
   - [All Motors](#all-motors)
   - [Single Stepper](#single-stepper)
+  - [Pot Motors](#pot-motors)
 
 
 ## Examples
@@ -39,3 +40,13 @@ A wave pattern will be played on the attached motors.
 
 Drive a stepper motor from a Dual Motor Module connected to Slot1.
 A sequence of movements will be played.
+
+
+### Pot Motors
+[pot_motors.py](pot_motors.py)
+
+Drive 2 motors from a Dual Motor Module connected to Slot5 by turning
+two Potentiometer + RGB Modules, connected to Slot3 for the first motor and Slot2 for the second.
+The centre of each potentiometer's travel stops its motor, and either end drives it at full speed.
+Each potentiometer's LED shows white when its motor is stopped, turning red as it drives forward and blue as it drives backward.
+Each motor only starts once its potentiometer is turned to its centre, with that potentiometer's LED flashing white until then.
