@@ -1,6 +1,6 @@
 # Feetech Servo Class - Library Reference <!-- omit in toc -->
 
-This is the library reference for the `STSServo` class used to drive Feetech STS servos (tested with the STS3215 and STS3032) with Pimoroni Yukon's [Serial Bus Servo Module](https://pimoroni.com/yukon).
+This is the library reference for the `STSServo` class used to drive Feetech STS servos (tested with the STS3215 and STS3032) with Pimoroni Yukon's [Serial Bus Servo Module](https://pimoroni.com/yukon), and for the `SCSServo` class used to drive Feetech SCS servos (tested with the SC09).
 
 A Feetech servo's connector has its pins in the reverse order to the module's, so its cable needs two wires swapped. See [Connecting a Feetech Servo](/docs/modules/serial_servo.md#connecting-a-feetech-servo).
 
@@ -11,6 +11,9 @@ A function that reads from a servo returns `None`, or `(None, None)` for one tha
 - [Reference](#reference)
   - [Constants](#constants)
   - [Functions](#functions)
+- [SCS Servos](#scs-servos)
+  - [Differences from STS Servos](#differences-from-sts-servos)
+  - [SCS Servo Functions](#scs-servo-functions)
 
 
 ## Getting Started
@@ -132,5 +135,47 @@ enable_all() -> None
 disable_all() -> None
 
 # Movement Control
+drive_all_at(speed: float) -> None
+```
+
+
+## SCS Servos
+
+Feetech SCS servos, such as the SC09, are driven by the `SCSServo` class, imported from the same module. They share the STS servos' baud rate, factory ID and wiring.
+
+```python
+from pimoroni_yukon.devices.feetech_servo import SCSServo, BAUD_RATE
+
+module = SerialServoModule(BAUD_RATE)
+servo = SCSServo(1, module.uart, module.duplexer)
+```
+
+
+### Differences from STS Servos
+
+* Positions cover 300 degrees at 1024 steps, so `move_to()` takes an angle from -150 to +150 degrees, within the servo's angle limits of -144 to +144 degrees from the factory.
+* `move_to(angle, duration)` passes the duration to the servo, up to 9.999 seconds, so it needs no present angle, and `SCSServoBroadcaster` can move all servos together.
+* `drive_at()` sets an open-loop power rather than a speed, so the speed depends on the load and the supply, and there is no ramp. An SC09 at 7.4V turned at about 300 degrees per second at `drive_at(0.5)`.
+* Motor mode is both angle limits set to 0 in the servo's EEPROM. `SCSServo` remembers the limits it read when created, or that `set_angle_limits()` set, and writes them back when the servo leaves motor mode. A servo created in motor mode gets the factory limits back.
+* As with STS servos, each switch between `move_to()` and `drive_at()` writes to the EEPROM and turns the torque off briefly.
+* There is no angle offset, so `angle_offset()` and `set_angle_offset()` raise a `NotImplementedError`.
+* An SC09 reads 0 from `read_current_raw()`.
+
+
+### SCS Servo Functions
+
+`SCSServo` has the same functions as `STSServo`, apart from those for the angle offset.
+
+```python
+SCSServoBroadcaster(uart: UART,
+                    duplexer: Duplexer,
+                    timeout: float=DEFAULT_READ_TIMEOUT)
+
+# Power Control
+enable_all() -> None
+disable_all() -> None
+
+# Movement Control
+move_all_to(angle: float, duration: float) -> None
 drive_all_at(speed: float) -> None
 ```

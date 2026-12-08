@@ -33,6 +33,11 @@ These are the micropython examples for the [Serial Servo Module for Yukon](https
   - [Drive Feetech Servo](#drive-feetech-servo)
   - [All Feetech Servos](#all-feetech-servos)
   - [Calibrate Feetech Servo](#calibrate-feetech-servo)
+- [Feetech SCS Servos](#feetech-scs-servos)
+  - [Detect Feetech SCS Servo](#detect-feetech-scs-servo)
+  - [Move Feetech SCS Servo](#move-feetech-scs-servo)
+  - [Drive Feetech SCS Servo](#drive-feetech-scs-servo)
+  - [All Feetech SCS Servos](#all-feetech-scs-servos)
 
 
 ## LX Servos
@@ -221,3 +226,35 @@ A wave pattern will be played on the attached servos.
 
 Calibrate a Feetech STS servo's angle offset with Yukon's onboard buttons.
 This uses a Serial Bus Servo module connected to Slot1.
+
+
+## Feetech SCS Servos
+
+These examples are for Feetech SCS servos, such as the SC09. They communicate at 1Mbps, and connect through a cable with its ground and data wires swapped, as STS servos do. SCS servos have no angle offset, so there is no calibrate example.
+
+
+### Detect Feetech SCS Servo
+[feetech_scs/detect_servo.py](feetech_scs/detect_servo.py)
+
+Detect any Feetech SCS servos that are attached to a Serial Bus Servo module connected to Slot1.
+
+
+### Move Feetech SCS Servo
+[feetech_scs/move_servo.py](feetech_scs/move_servo.py)
+
+Move a Feetech SCS servo between two angles with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
+
+
+### Drive Feetech SCS Servo
+[feetech_scs/drive_servo.py](feetech_scs/drive_servo.py)
+
+Drive a Feetech SCS servo continuously (aka wheel mode) at a speed with Yukon's onboard buttons.
+This uses a Serial Bus Servo module connected to Slot1.
+
+
+### All Feetech SCS Servos
+[feetech_scs/all_servos.py](feetech_scs/all_servos.py)
+
+Move a set of Feetech SCS servos attached to a set of Serial Bus Servo modules connected to Slots.
+A wave pattern will be played on the attached servos.

@@ -107,7 +107,7 @@ servo = LXServo(SERVO_ID, module.uart, module.duplexer)
 
 The library also supports Dynamixel AX servos from Robotis, via an `AXServo` class, and HerkuleX servos, via a `HerkuleXServo` class. These are created in the same way. HerkuleX servos connect to the module differently, as described in [Connecting a HerkuleX Servo](#connecting-a-herkulex-servo).
 
-Feetech STS servos are supported too, via an `STSServo` class. These are created in the same way, with the module at Feetech's baud rate, and connect to the module through a cable with two wires swapped, as described in [Connecting a Feetech Servo](#connecting-a-feetech-servo).
+Feetech STS and SCS servos are supported too, via `STSServo` and `SCSServo` classes. These are created in the same way, with the module at Feetech's baud rate, and connect to the module through a cable with two wires swapped, as described in [Connecting a Feetech Servo](#connecting-a-feetech-servo).
 
 :information_source: Serial servos from other makers can be supported by implementing similar classes that accept a `UART` and `Duplexer`.
 
