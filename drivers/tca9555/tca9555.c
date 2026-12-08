@@ -27,12 +27,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "py/runtime.h"
-#include "py/mphal.h"
 #include "tca9555.h"
+#include "hardware/gpio.h"
 #include "hardware/i2c.h"
-
-#if defined(MICROPY_PY_TCA9555) && defined(MICROPY_HW_PIN_EXT_COUNT)
 
 static const uint8_t tca9555_addresses[TCA9555_CHIP_COUNT] = TCA9555_CHIP_ADDRESSES;
 #if TCA9555_LOCAL_MEMORY
@@ -46,10 +43,10 @@ void configure_i2c() {
     if(!i2c_created) {
         i2c_init(i2c0, 400000);
         i2c_set_baudrate(i2c0, 400000);
-        gpio_set_function(MICROPY_HW_I2C0_SCL, GPIO_FUNC_I2C);
-        gpio_set_function(MICROPY_HW_I2C0_SDA, GPIO_FUNC_I2C);
-        gpio_set_pulls(MICROPY_HW_I2C0_SCL, true, 0);
-        gpio_set_pulls(MICROPY_HW_I2C0_SDA, true, 0);
+        gpio_set_function(PICO_DEFAULT_I2C_SCL_PIN, GPIO_FUNC_I2C);
+        gpio_set_function(PICO_DEFAULT_I2C_SDA_PIN, GPIO_FUNC_I2C);
+        gpio_set_pulls(PICO_DEFAULT_I2C_SCL_PIN, true, 0);
+        gpio_set_pulls(PICO_DEFAULT_I2C_SDA_PIN, true, 0);
         i2c_created = true;
     }
 }
@@ -202,7 +199,7 @@ void tca_gpio_set_polarity(uint tca_gpio, bool polarity) {
     if (new_polarity_state != polarity_state) {
         reg_write_uint8(address, reg, new_polarity_state);
         #if TCA9555_LOCAL_MEMORY
-        tca9555_output_state[GPIO_BYTE(tca_gpio)] = new_polarity_state;
+        tca9555_polarity_state[GPIO_BYTE(tca_gpio)] = new_polarity_state;
         #endif
     }
 }
@@ -527,4 +524,3 @@ void tca_change_polarity_mask(uint8_t chip, uint16_t mask, uint16_t state) {
         }
     }
 }
-#endif // defined(MICROPY_PY_TCA9555) && defined(MICROPY_HW_PIN_EXT_COUNT)

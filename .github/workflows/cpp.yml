@@ -1,0 +1,72 @@
+name: C++ Library
+
+on:
+  push:
+  pull_request:
+
+env:
+  # The first Pico SDK release with a pimoroni_yukon board header, and the one MicroPython pins
+  PICO_SDK_VERSION: 2.3.1
+  # The same pimoroni-pico as micropython.yml
+  PIMORONI_PICO_VERSION: b345211b98ce3673bb50d78780e6374745ab07ee
+
+jobs:
+  build:
+    name: Yukon (C++)
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Compiler Cache Fixup
+      run: |
+        mkdir -p /home/runner/.ccache
+
+    - name: Compiler Cache
+      uses: actions/cache@v6
+      with:
+        path: /home/runner/.ccache
+        key: ccache-cpp-${{github.ref}}-${{github.sha}}
+        restore-keys: |
+          ccache-cpp-${{github.ref}}
+          ccache-cpp
+
+    - uses: actions/checkout@v7
+      with:
+        path: yukon
+
+    - name: Checkout Pico SDK
+      uses: actions/checkout@v7
+      with:
+        repository: raspberrypi/pico-sdk
+        ref: ${{env.PICO_SDK_VERSION}}
+        path: pico-sdk
+        submodules: true
+
+    - name: Checkout Pimoroni Pico
+      uses: actions/checkout@v7
+      with:
+        repository: pimoroni/pimoroni-pico
+        ref: ${{env.PIMORONI_PICO_VERSION}}
+        path: pimoroni-pico
+
+    - name: Install Arm GNU Toolchain (arm-none-eabi-gcc)
+      uses: carlosperate/arm-none-eabi-gcc-action@v1
+      with:
+        release: '14.2.Rel1'
+
+    - name: Install CCache
+      run: |
+        sudo apt update && sudo apt install ccache
+
+    # Placeholder WiFi credentials let the cheerlights example build in full. Without any, it stops at
+    # its credentials check and the compiler leaves out the code that follows.
+    - name: Configure CMake
+      shell: bash
+      run: |
+        cmake -S yukon/cpp -B build -DCMAKE_BUILD_TYPE=Release -DPICO_SDK_PATH=$GITHUB_WORKSPACE/pico-sdk -DPIMORONI_PICO_PATH=$GITHUB_WORKSPACE/pimoroni-pico -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DWIFI_SSID=placeholder -DWIFI_PASSWORD=placeholder
+
+    - name: Build
+      shell: bash
+      run: |
+        ccache --zero-stats || true
+        cmake --build build -j 2
+        ccache --show-stats || true

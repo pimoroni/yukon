@@ -1,0 +1,54 @@
+;
+; Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
+;
+; SPDX-License-Identifier: BSD-3-Clause
+;
+
+; Transmit a stereo I2S audio stream of 16 or 32 bits a sample. This is the pico-extras audio_i2s
+; program with its bit count taken from Y rather than fixed at 16, so Y holds the bits a sample less 2.
+;
+; Autopull must be enabled with a threshold of 32, shifting left, as I2S is MSB first. A FIFO word holds
+; both samples of a 16-bit frame, the left in its upper half, or one sample of a 32-bit frame, left first.
+;
+; Data is output at 1 bit per 2 clocks, on one pin. Two side-set pins are used, bit 0 the bit clock and
+; bit 1 the word select, so the word select pin must follow the bit clock pin.
+
+.program yukon_audio_i2s
+.side_set 2
+
+                    ;        /--- LRCLK
+                    ;        |/-- BCLK
+bitloop1:           ;        ||
+    out pins, 1       side 0b10
+    jmp x-- bitloop1  side 0b11
+    out pins, 1       side 0b00
+    mov x, y          side 0b01
+
+bitloop0:
+    out pins, 1       side 0b00
+    jmp x-- bitloop0  side 0b01
+    out pins, 1       side 0b10
+public entry_point:
+    mov x, y          side 0b11
+
+% c-sdk {
+
+static inline void yukon_audio_i2s_program_init(PIO pio, uint sm, uint offset, uint data_pin, uint clock_pin_base, uint bits) {
+    pio_sm_config sm_config = yukon_audio_i2s_program_get_default_config(offset);
+
+    sm_config_set_out_pins(&sm_config, data_pin, 1);
+    sm_config_set_sideset_pins(&sm_config, clock_pin_base);
+    sm_config_set_out_shift(&sm_config, false, true, 32);
+    sm_config_set_fifo_join(&sm_config, PIO_FIFO_JOIN_TX);
+
+    pio_sm_init(pio, sm, offset, &sm_config);
+
+    uint pin_mask = (1u << data_pin) | (3u << clock_pin_base);
+    pio_sm_set_pindirs_with_mask(pio, sm, pin_mask, pin_mask);
+    pio_sm_set_pins_with_mask(pio, sm, 0, pin_mask); // clear pins
+
+    pio_sm_exec(pio, sm, pio_encode_set(pio_y, bits - 2));
+    pio_sm_exec(pio, sm, pio_encode_jmp(offset + yukon_audio_i2s_offset_entry_point));
+}
+
+%}

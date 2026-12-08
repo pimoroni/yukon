@@ -27,9 +27,27 @@
 
 #pragma once
 
-#if MICROPY_PY_TCA9555
+#include <stdbool.h>
+#include <stdint.h>
+#include "pico/types.h"
 
-#include "py/obj.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Yukon's two expanders. A build for other hardware defines these first.
+#ifndef TCA9555_CHIP_COUNT
+#define TCA9555_CHIP_COUNT (2)
+#endif
+
+#ifndef TCA9555_CHIP_ADDRESSES
+#define TCA9555_CHIP_ADDRESSES { 0x20, 0x26 }
+#endif
+
+// Whether the driver caches its output, config and polarity registers, so pin changes skip a read
+#ifndef TCA9555_LOCAL_MEMORY
+#define TCA9555_LOCAL_MEMORY (1)
+#endif
 
 #define INPUT_PORT0  0x00
 #define INPUT_PORT1  0x01
@@ -42,9 +60,6 @@
 
 #define TCA9555_GPIO_COUNT     16
 #define TCA9555_VIRTUAL_GPIO_COUNT     (TCA9555_GPIO_COUNT * TCA9555_CHIP_COUNT)
-#ifndef TCA9555_LOCAL_MEMORY
-#define TCA9555_LOCAL_MEMORY (0)
-#endif
 
 #ifndef TCA9555_READ_INTERNALS
 #define TCA9555_READ_INTERNALS (0)
@@ -109,4 +124,7 @@ void tca_set_polarity_port_high(uint tca_index, uint8_t polarity_state);
 void tca_change_output_mask(uint8_t chip, uint16_t mask, uint16_t state);
 void tca_change_config_mask(uint8_t chip, uint16_t mask, uint16_t state);
 void tca_change_polarity_mask(uint8_t chip, uint16_t mask, uint16_t state);
+
+#ifdef __cplusplus
+}
 #endif
