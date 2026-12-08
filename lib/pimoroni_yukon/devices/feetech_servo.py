@@ -3,10 +3,11 @@
 # SPDX-License-Identifier: MIT
 
 """
-Classes and functions for controlling Feetech STS serial bus servos via Yukon's Serial Bus
-Servo module, tested with STS3215 and STS3032 servos sharing one bus. Their protocol frames
-packets as Dynamixel Protocol 1.0 does, with Feetech's own control table. Values are
-little-endian, and those that can be negative use a sign bit rather than two's complement.
+Classes and functions for controlling Feetech STS and SCS serial bus servos via Yukon's Serial
+Bus Servo module. STS support is tested with STS3215 and STS3032 servos sharing one bus, and
+SCS support with an SC09. Both series frame packets as Dynamixel Protocol 1.0 does, with
+Feetech's own control table. STS values are little-endian and SCS values big-endian, and those
+that can be negative use a sign bit rather than two's complement.
 
 Feetech connectors carry their pins in the reverse order to the module's, so a servo's cable
 needs its ground and data wires swapped before it is plugged in.
@@ -28,9 +29,9 @@ PING = 0x01
 READ = 0x02
 WRITE = 0x03
 
-# Control table, with STS in the names of those particular to STS servos. Those before ADDR_TORQUE_ENABLE are
-# in EEPROM, which the servo only writes, and so saves, while its lock register is 0. Locked, it acknowledges a
-# write there but ignores it
+# Control table, shared by both series unless named. Those before ADDR_TORQUE_ENABLE are in EEPROM, which
+# the servo only writes, and so saves, while the series' lock register is 0. Locked, it acknowledges a write
+# there but ignores it
 ADDR_MODEL_NUMBER = 3
 ADDR_ID = 5
 ADDR_MIN_ANGLE_LIMIT = 9        # Then the max angle limit
@@ -40,7 +41,10 @@ ADDR_STS_OFFSET = 31
 ADDR_STS_MODE = 33
 ADDR_TORQUE_ENABLE = 40
 ADDR_STS_ACCELERATION = 41      # Then goal position, goal time and goal speed, written together by an STS move
+ADDR_GOAL_POSITION = 42         # Then goal time and goal speed, written together by an SCS move
+ADDR_GOAL_TIME = 44
 ADDR_GOAL_SPEED = 46
+ADDR_SCS_LOCK = 48
 ADDR_STS_LOCK = 55
 ADDR_PRESENT_POSITION = 56      # Then present speed, present load, voltage and temperature
 ADDR_STATUS = 65
@@ -51,7 +55,7 @@ STS_MODE_POSITION = 0
 STS_MODE_WHEEL = 1
 
 SIGN_BIT = 0x8000               # The sign of a position or speed
-LOAD_SIGN_BIT = 0x0400          # The sign of a load
+LOAD_SIGN_BIT = 0x0400          # The sign of a load, and of an SCS servo's PWM in wheel mode
 OFFSET_SIGN_BIT = 0x0800        # The sign of an STS servo's offset
 
 VOLTS_PER_UNIT = 0.1
@@ -187,7 +191,7 @@ class STSServo:
     FACTORY_ID = 1
     BROADCAST_ID = 0xFE
 
-    # The byte order, lock and scaling, which differ between Feetech's servo series
+    # What differs between the series. SCSServo replaces these
     BYTE_ORDER = "<"
     ADDR_LOCK = ADDR_STS_LOCK
     POSITION_CENTRE = 2048
@@ -306,7 +310,7 @@ class STSServo:
         if self.__id == self.BROADCAST_ID:
             raise ValueError("cannot read the model number when broadcasting")
 
-        # The STS3215 reports 777 and the STS3032 reports 521
+        # The STS3215 reports 777, the STS3032 521 and the SC09 1284
         return self.__read(ADDR_MODEL_NUMBER, "H")
 
     # Power Control
@@ -627,10 +631,112 @@ class STSServo:
         return f"[Servo{self.__id}] "
 
 
+# SCS servos replace the methods and settings that differ from STS. MicroPython does not mangle double
+# underscore names, so the replaced private methods are the ones STSServo's own methods call
+class SCSServo(STSServo):
+    BYTE_ORDER = ">"
+    ADDR_LOCK = ADDR_SCS_LOCK
+    POSITION_CENTRE = 512
+    POSITION_MAX = 1023
+    DEGREES_PER_POSITION = 300 / 1024   # An SC09's range, which other SCS servos may not share
+    PWM_MAX = 1000                      # The PWM at drive_at(1.0)
+    GOAL_TIME_MAX = 9999                # The longest timed move in ms
+
+    def __init__(self, id, uart, duplexer, timeout=STSServo.DEFAULT_READ_TIMEOUT):
+        # The angle limits to restore when leaving wheel mode, which zeroes them. The factory's, until read
+        self.__position_limits = (20, 1003)
+
+        super().__init__(id, uart, duplexer, timeout)
+
+        # Check if the servo is in position mode, so its angle limits are its own and not wheel mode's zeroes
+        if self.id != self.BROADCAST_ID and self.mode() == STSServo.SERVO_MODE:
+            limits = self.__read(ADDR_MIN_ANGLE_LIMIT, "HH")
+            if limits is not None:
+                self.__position_limits = limits
+
+    def mode(self):
+        if self.id == self.BROADCAST_ID:
+            raise ValueError("cannot read the mode when broadcasting")
+
+        received = self.__read(ADDR_MIN_ANGLE_LIMIT, "HH")
+        if received is None:
+            return None
+
+        return STSServo.MOTOR_MODE if received == (0, 0) else STSServo.SERVO_MODE
+
+    def move_to(self, angle, duration):
+        ms = int(1000.0 * duration + 0.5)
+        if ms < 0 or ms > self.GOAL_TIME_MAX:
+            raise ValueError(f"duration out of range. Expected 0.0s to {self.GOAL_TIME_MAX / 1000}s")
+
+        position = self.__angle_to_position(angle)
+        self.__switch_mode(STSServo.SERVO_MODE)
+
+        # Write the goal position and time, then turn the torque on. The servo only keeps to the time when
+        # the goal speed is 0
+        self.__write(ADDR_GOAL_POSITION, "HHH", position, ms, 0)
+        self.__enable_if_disabled()
+
+        if logging.level >= logging.LOG_INFO:
+            print(self.__message_header() + f"Moving to {self.__position_to_angle(position)}° in {ms / 1000}s")
+
+    def drive_at(self, speed):
+        speed = min(max(speed, -1.0), 1.0)
+        value = int(speed * self.PWM_MAX + (0.5 if speed >= 0 else -0.5))
+
+        self.__switch_mode(STSServo.MOTOR_MODE)
+        self.__write_drive(0, value)
+        self.__enable_if_disabled()
+
+        if logging.level >= logging.LOG_INFO:
+            if value == 0:
+                print(self.__message_header() + "Stop driving")
+            else:
+                print(self.__message_header() + f"Driving at {speed}")
+
+    def angle_offset(self):
+        raise NotImplementedError("SCS servos have no angle offset")
+
+    def set_angle_offset(self, offset):
+        raise NotImplementedError("SCS servos have no angle offset")
+
+    def set_angle_limits(self, lower, upper):
+        super().set_angle_limits(lower, upper)
+        lower_pos = self.__angle_to_position(lower)
+        upper_pos = self.__angle_to_position(upper)
+        self.__position_limits = (min(lower_pos, upper_pos), upper_pos)
+
+        # New limits also leave wheel mode, so the next move or drive sets the mode again
+        if self.id != self.BROADCAST_ID:
+            self.__mode = None
+
+    # Hold at a position, at top speed
+    def __write_goal(self, position):
+        self.__write(ADDR_GOAL_POSITION, "HHH", position, 0, 0)
+
+    # Wheel mode is open loop, so the goal time register takes a PWM, with its sign at bit 10. An SC09 turns
+    # towards lower positions with the sign bit clear, so the PWM is negated for a positive value to raise the
+    # angle, as the other series do. SCS servos have no acceleration, so acceleration= is unused
+    def __write_drive(self, acceleration, value):
+        self.__write(ADDR_GOAL_TIME, "H", to_sign_magnitude(-value, LOAD_SIGN_BIT))
+
+    # Change the mode if it differs, with the torque off as STSServo does. Wheel mode is both angle limits
+    # at 0, and position mode their remembered values. The limits are in EEPROM, so the servo keeps them
+    # after power off, and each change wears the EEPROM
+    def __switch_mode(self, mode):
+        if self.id == self.BROADCAST_ID or self.__mode != mode:
+            self.disable()
+            limits = (0, 0) if mode == STSServo.MOTOR_MODE else self.__position_limits
+            self.__write_eeprom(ADDR_MIN_ANGLE_LIMIT, "HH", *limits)
+            if self.id != self.BROADCAST_ID:
+                self.__mode = mode
+
+
 class STSServoBroadcaster:
+    SERVO_CLASS = STSServo      # The class whose broadcast ID the commands go through. SCSServoBroadcaster replaces it
 
     def __init__(self, uart, duplexer, timeout=STSServo.DEFAULT_READ_TIMEOUT):
-        self.__servo = STSServo(STSServo.BROADCAST_ID, uart, duplexer, timeout)
+        self.__servo = self.SERVO_CLASS(self.SERVO_CLASS.BROADCAST_ID, uart, duplexer, timeout)
 
     # Power Control
     def enable_all(self):
@@ -642,3 +748,13 @@ class STSServoBroadcaster:
     # Movement Control
     def drive_all_at(self, speed):
         self.__servo.drive_at(speed)
+
+
+# SCS servos take a move's duration rather than a speed, so unlike STS servos they can all be moved by one
+# broadcast. MicroPython does not mangle double underscore names, so __servo is the one the base class creates
+class SCSServoBroadcaster(STSServoBroadcaster):
+    SERVO_CLASS = SCSServo
+
+    # Movement Control
+    def move_all_to(self, angle, duration):
+        self.__servo.move_to(angle, duration)
