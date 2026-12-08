@@ -13,6 +13,7 @@ needs its ground and data wires swapped before it is plugged in.
 """
 
 import struct
+from time import sleep_ms
 from pimoroni_yukon.timing import ticks_add, ticks_diff, ticks_ms
 from pimoroni_yukon.errors import TimeoutError
 import pimoroni_yukon.logging as logging
@@ -202,6 +203,10 @@ class STSServo:
     # request whatever its return delay, so a switch to receive that an interrupt delays can lose some or all
     # of the reply
     ATTEMPTS = 2
+
+    # How long a broadcast waits after writing to EEPROM, as a servo ignores requests while it saves. A
+    # write to one servo waits for its reply instead. An SC09 missed requests sent 10 ms after, but not 20 ms
+    EEPROM_SAVE_MS = 30
 
     def __init__(self, id, uart, duplexer, timeout=DEFAULT_READ_TIMEOUT):
         if id < 0 or id > self.BROADCAST_ID:
@@ -566,6 +571,8 @@ class STSServo:
     def __write_eeprom(self, address, fmt, *values):
         self.__write(self.ADDR_LOCK, "B", 0)
         self.__write(address, fmt, *values)
+        if self.__id == self.BROADCAST_ID:
+            sleep_ms(self.EEPROM_SAVE_MS)   # A broadcast gets no reply, so wait out the save before locking
         self.__write(self.ADDR_LOCK, "B", 1)
 
     # Read registers, returning the value or a tuple of values fmt gives, in the series' byte order. Returns
