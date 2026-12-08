@@ -9,6 +9,7 @@ These are the micropython examples for the [Quad Servo Modules for Yukon](https:
   - [Multiple Servos](#multiple-servos)
   - [All Servos](#all-servos)
   - [Servo Feedback](#servo-feedback)
+  - [Pot Servo](#pot-servo)
 
 
 ## Examples
@@ -38,3 +39,11 @@ A wave pattern will be played on the attached servos.
 [servo_feedback.py](servo_feedback.py)
 
 Read the analog inputs of Quad Servo Direct modules connected to Slots.
+
+
+### Pot Servo
+[pot_servo.py](pot_servo.py)
+
+Move up to four servos on a Quad Servo Module connected to Slot5 by turning
+Potentiometer + RGB Modules connected to Slot4, Slot3, Slot1 and Slot6, one for each servo in that order.
+Each potentiometer's LED shows a colour that matches its servo's angle.

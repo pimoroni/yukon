@@ -10,6 +10,7 @@ These are the micropython examples for the [Serial Servo Module for Yukon](https
   - [Drive LX Servo](#drive-lx-servo)
   - [All LX Servos](#all-lx-servos)
   - [Calibrate LX Servo](#calibrate-lx-servo)
+  - [Pot LX Servo](#pot-lx-servo)
 - [Dynamixel Servos](#dynamixel-servos)
   - [Detect Dynamixel Servo](#detect-dynamixel-servo)
   - [Move Dynamixel Servo](#move-dynamixel-servo)
@@ -77,6 +78,16 @@ A wave pattern will be played on the attached servos.
 
 Calibrate a serial servo's angle offset with Yukon's onboard buttons.
 This uses a Serial Bus Servo module connected to Slot1.
+
+
+### Pot LX Servo
+[lx/pot_servo.py](lx/pot_servo.py)
+
+Move up to five serial servos by turning Potentiometer + RGB Modules connected to Slot6, Slot1, Slot2, Slot3 and Slot4,
+one for each servo in that order. This uses a Serial Bus Servo module connected to Slot5.
+Each potentiometer's LED shows a colour that matches its servo's angle.
+Each servo stays where it is until its potentiometer is turned to the servo's current angle,
+with the potentiometer's LED flashing the colour of that angle until then.
 
 
 ## Dynamixel Servos

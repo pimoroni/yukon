@@ -7,6 +7,7 @@ These are the micropython examples for the [LED Strip Module for Yukon](https://
 - [Examples](#examples)
   - [Single Strip](#single-strip)
   - [Multiple Strips](#multiple-strips)
+  - [Pot Strip](#pot-strip)
 
 
 ## Examples
@@ -23,3 +24,12 @@ A cycling rainbow pattern will be played on the attached strip(s).
 
 Drive multiple Neopixel or Dotstar LED strips with a set of LED Strip Modules connected to slots.
 A cycling rainbow pattern will be played on the attached strips.
+
+
+### Pot Strip
+[pot_strip.py](pot_strip.py)
+
+Set the colour of a Neopixel or Dotstar LED strip by turning three Potentiometer + RGB Modules,
+connected to Slot1, Slot2 and Slot3. The strip uses a LED Strip Module connected to Slot5.
+The potentiometers set either the red, green and blue of the colour, or its hue, saturation and value,
+with Yukon's "A" button switching between the two. Each potentiometer's LED shows its part of the colour.
