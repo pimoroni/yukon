@@ -6,6 +6,7 @@ These are the micropython examples for the [Potentiometer + RGB Module for Yukon
   - [Rainbow Pot](#rainbow-pot)
   - [Multiple Pots](#multiple-pots)
   - [All Pots](#all-pots)
+  - [USB Volume](#usb-volume)
 
 
 ## Examples
@@ -29,3 +30,13 @@ Each module in a Slot shows its own colour.
 
 Set the brightness of the LEDs of up to 6 Potentiometer + RGB Modules connected to Slots by turning their potentiometers, using a PWMCluster.
 Each module in a Slot shows its own colour.
+
+
+### USB Volume
+[usb_volume.py](usb_volume.py)
+
+Turn a Potentiometer + RGB Module connected to Slot1 into a USB volume knob.
+Turning the potentiometer steps the computer's volume up or down, and its LED shows the position.
+The volume is brought to match the potentiometer when the computer connects, and at either end of its travel.
+
+This uses the usb-device-hid package, which Yukon's firmware includes.
