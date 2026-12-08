@@ -14,8 +14,15 @@ namespace pimoroni {
   //--------------------------------------------------
   // STSServo
   //--------------------------------------------------
+  const STSServo::Series STSServo::STS_SERIES = { false, ADDR_STS_LOCK, 2048, 4095, 360.0f / 4096.0f };
+
   STSServo::STSServo(uint8_t id, uart_inst_t* uart, Duplexer& duplexer, float timeout)
-    : servo_id(id)
+    : STSServo(id, uart, duplexer, timeout, STS_SERIES) {
+  }
+
+  STSServo::STSServo(uint8_t id, uart_inst_t* uart, Duplexer& duplexer, float timeout, const Series& series)
+    : series(series)
+    , servo_id(id)
     , uart(uart)
     , duplexer(duplexer)
     , timeout(timeout) {
@@ -106,7 +113,7 @@ namespace pimoroni {
 
     // The servo answers the ID write, and the lock after it, at its new ID
     uint8_t unlocked = 0;
-    if(!write(ADDR_LOCK, &unlocked, 1)) {
+    if(!write(series.addr_lock, &unlocked, 1)) {
       return false;
     }
     uint8_t params[] = { ADDR_ID, new_id };
@@ -123,7 +130,7 @@ namespace pimoroni {
       return false;
     }
     uint8_t locked = 1;
-    if(!write(ADDR_LOCK, &locked, 1)) {
+    if(!write(series.addr_lock, &locked, 1)) {
       return false;
     }
 
@@ -177,11 +184,11 @@ namespace pimoroni {
       panic("cannot read the mode when broadcasting");
     }
 
-    std::optional<uint8_t> received = read_u8(ADDR_MODE);
+    std::optional<uint8_t> received = read_u8(ADDR_STS_MODE);
     if(!received) {
       return std::nullopt;
     }
-    return *received == MODE_WHEEL ? MOTOR_MODE : SERVO_MODE;
+    return *received == STS_MODE_WHEEL ? MOTOR_MODE : SERVO_MODE;
   }
 
   bool STSServo::move_to(float angle, float duration) {
@@ -212,13 +219,10 @@ namespace pimoroni {
 
     // Write the acceleration (none, so the move is at one speed), goal position, goal time and goal speed,
     // then turn the torque on, so the servo heads for this goal and not the one it last had
-    uint8_t goal[] = {
-      0,
-      (uint8_t)(position & 0xFF), (uint8_t)(position >> 8),
-      0, 0,
-      (uint8_t)(speed & 0xFF), (uint8_t)(speed >> 8)
-    };
-    if(!write(ADDR_ACCELERATION, goal, sizeof(goal)) || !enable_if_disabled()) {
+    uint8_t goal[7] = {};
+    put_u16(&goal[1], position);
+    put_u16(&goal[5], speed);
+    if(!write(ADDR_STS_ACCELERATION, goal, sizeof(goal)) || !enable_if_disabled()) {
       return false;
     }
 
@@ -310,7 +314,7 @@ namespace pimoroni {
     if(!received) {
       return std::nullopt;
     }
-    return from_sign_magnitude(*received, SIGN_BIT) * DEGREES_PER_POSITION;
+    return from_sign_magnitude(*received, SIGN_BIT) * series.degrees_per_position;
   }
 
   std::optional<float> STSServo::read_load() {
@@ -368,19 +372,19 @@ namespace pimoroni {
       panic("cannot read the angle offset when broadcasting");
     }
 
-    std::optional<uint16_t> received = read_u16(ADDR_OFFSET);
+    std::optional<uint16_t> received = read_u16(ADDR_STS_OFFSET);
     if(!received) {
       return std::nullopt;
     }
-    return from_sign_magnitude(*received, OFFSET_SIGN_BIT) * DEGREES_PER_POSITION;
+    return from_sign_magnitude(*received, OFFSET_SIGN_BIT) * series.degrees_per_position;
   }
 
   bool STSServo::set_angle_offset(float offset) {
-    int raw = (int)((offset / DEGREES_PER_POSITION) + (offset >= 0.0f ? 0.5f : -0.5f));
+    int raw = (int)((offset / series.degrees_per_position) + (offset >= 0.0f ? 0.5f : -0.5f));
     raw = std::clamp(raw, -(OFFSET_SIGN_BIT - 1), OFFSET_SIGN_BIT - 1);
-    uint16_t value = to_sign_magnitude(raw, OFFSET_SIGN_BIT);
-    uint8_t data[] = { (uint8_t)(value & 0xFF), (uint8_t)(value >> 8) };
-    return write_eeprom(ADDR_OFFSET, data, 2);
+    uint8_t data[2];
+    put_u16(data, to_sign_magnitude(raw, OFFSET_SIGN_BIT));
+    return write_eeprom(ADDR_STS_OFFSET, data, 2);
   }
 
   std::optional<STSServo::Limits> STSServo::angle_limits() {
@@ -392,7 +396,7 @@ namespace pimoroni {
     if(!read(ADDR_MIN_ANGLE_LIMIT, data, 4)) {
       return std::nullopt;
     }
-    return Limits{ position_to_angle(data[0] | (data[1] << 8)), position_to_angle(data[2] | (data[3] << 8)) };
+    return Limits{ position_to_angle(get_u16(&data[0])), position_to_angle(get_u16(&data[2])) };
   }
 
   std::optional<STSServo::Limits> STSServo::voltage_limits() {
@@ -420,10 +424,9 @@ namespace pimoroni {
     int upper_pos = angle_to_position(upper);
     lower_pos = std::min(lower_pos, upper_pos);
 
-    uint8_t data[] = {
-      (uint8_t)(lower_pos & 0xFF), (uint8_t)(lower_pos >> 8),
-      (uint8_t)(upper_pos & 0xFF), (uint8_t)(upper_pos >> 8)
-    };
+    uint8_t data[4];
+    put_u16(&data[0], lower_pos);
+    put_u16(&data[2], upper_pos);
     return write_eeprom(ADDR_MIN_ANGLE_LIMIT, data, 4);
   }
 
@@ -448,13 +451,22 @@ namespace pimoroni {
     return write_eeprom(ADDR_MAX_TEMPERATURE, &data, 1);
   }
 
-  int STSServo::angle_to_position(float angle) {
-    int position = (int)((angle / DEGREES_PER_POSITION) + POSITION_CENTRE + 0.5f);
-    return std::clamp(position, 0, POSITION_MAX);
+  int STSServo::angle_to_position(float angle) const {
+    int position = (int)((angle / series.degrees_per_position) + series.position_centre + 0.5f);
+    return std::clamp(position, 0, series.position_max);
   }
 
-  float STSServo::position_to_angle(int position) {
-    return (position - POSITION_CENTRE) * DEGREES_PER_POSITION;
+  float STSServo::position_to_angle(int position) const {
+    return (position - series.position_centre) * series.degrees_per_position;
+  }
+
+  uint16_t STSServo::get_u16(const uint8_t* bytes) const {
+    return series.big_endian ? (bytes[0] << 8) | bytes[1] : bytes[0] | (bytes[1] << 8);
+  }
+
+  void STSServo::put_u16(uint8_t* bytes, uint16_t value) const {
+    bytes[series.big_endian ? 1 : 0] = value & 0xFF;
+    bytes[series.big_endian ? 0 : 1] = value >> 8;
   }
 
   uint16_t STSServo::to_sign_magnitude(int value, uint16_t sign_bit) {
@@ -467,20 +479,21 @@ namespace pimoroni {
   }
 
   bool STSServo::write_goal(int position) {
-    uint8_t goal[] = { 0, (uint8_t)(position & 0xFF), (uint8_t)(position >> 8), 0, 0, 0, 0 };
-    return write(ADDR_ACCELERATION, goal, sizeof(goal));
+    uint8_t goal[7] = {};
+    put_u16(&goal[1], position);
+    return write(ADDR_STS_ACCELERATION, goal, sizeof(goal));
   }
 
   bool STSServo::write_drive(uint8_t acceleration, int value) {
-    uint16_t speed = to_sign_magnitude(value, SIGN_BIT);
-    uint8_t data[] = { (uint8_t)(speed & 0xFF), (uint8_t)(speed >> 8) };
-    return write(ADDR_ACCELERATION, &acceleration, 1) && write(ADDR_GOAL_SPEED, data, 2);
+    uint8_t data[2];
+    put_u16(data, to_sign_magnitude(value, SIGN_BIT));
+    return write(ADDR_STS_ACCELERATION, &acceleration, 1) && write(ADDR_GOAL_SPEED, data, 2);
   }
 
   bool STSServo::switch_mode(uint8_t mode) {
     if(servo_id == BROADCAST_ID || current_mode != mode) {
-      uint8_t servo_mode = mode == MOTOR_MODE ? MODE_WHEEL : MODE_POSITION;
-      if(!disable() || !write_eeprom(ADDR_MODE, &servo_mode, 1)) {
+      uint8_t servo_mode = mode == MOTOR_MODE ? STS_MODE_WHEEL : STS_MODE_POSITION;
+      if(!disable() || !write_eeprom(ADDR_STS_MODE, &servo_mode, 1)) {
         return false;
       }
       if(servo_id != BROADCAST_ID) {
@@ -500,7 +513,13 @@ namespace pimoroni {
   bool STSServo::write_eeprom(uint8_t address, const uint8_t* data, uint size) {
     uint8_t unlocked = 0;
     uint8_t locked = 1;
-    return write(ADDR_LOCK, &unlocked, 1) && write(address, data, size) && write(ADDR_LOCK, &locked, 1);
+    if(!write(series.addr_lock, &unlocked, 1) || !write(address, data, size)) {
+      return false;
+    }
+    if(servo_id == BROADCAST_ID) {
+      sleep_ms(EEPROM_SAVE_MS);   // A broadcast gets no reply, so wait out the save before locking
+    }
+    return write(series.addr_lock, &locked, 1);
   }
 
   bool STSServo::write(uint8_t address, const uint8_t* data, uint size) {
@@ -547,7 +566,7 @@ namespace pimoroni {
     if(!read(address, data, 2)) {
       return std::nullopt;
     }
-    return data[0] | (data[1] << 8);
+    return get_u16(data);
   }
 
   std::optional<uint8_t> STSServo::read_u8(uint8_t address) {
@@ -715,6 +734,167 @@ namespace pimoroni {
   }
 
   void STSServoBroadcaster::drive_all_at(float speed) {
+    servo.drive_at(speed);
+  }
+
+
+  //--------------------------------------------------
+  // SCSServo
+  //--------------------------------------------------
+  // An SC09's range of 300 degrees, which other SCS servos may not share
+  const STSServo::Series SCSServo::SCS_SERIES = { true, ADDR_SCS_LOCK, 512, 1023, 300.0f / 1024.0f };
+
+  SCSServo::SCSServo(uint8_t id, uart_inst_t* uart, Duplexer& duplexer, float timeout)
+    : STSServo(id, uart, duplexer, timeout, SCS_SERIES) {
+  }
+
+  bool SCSServo::init() {
+    if(!STSServo::init()) {
+      return false;
+    }
+
+    // Check if the servo is in position mode, so its angle limits are its own and not wheel mode's zeroes
+    if(servo_id != BROADCAST_ID && current_mode == SERVO_MODE) {
+      uint8_t data[4];
+      if(read(ADDR_MIN_ANGLE_LIMIT, data, 4)) {
+        position_limits[0] = get_u16(&data[0]);
+        position_limits[1] = get_u16(&data[2]);
+      }
+    }
+    return true;
+  }
+
+  std::optional<uint8_t> SCSServo::mode() {
+    if(servo_id == BROADCAST_ID) {
+      panic("cannot read the mode when broadcasting");
+    }
+
+    uint8_t data[4];
+    if(!read(ADDR_MIN_ANGLE_LIMIT, data, 4)) {
+      return std::nullopt;
+    }
+    return get_u16(&data[0]) == 0 && get_u16(&data[2]) == 0 ? MOTOR_MODE : SERVO_MODE;
+  }
+
+  bool SCSServo::move_to(float angle, float duration) {
+    int ms = (int)(1000.0f * duration + 0.5f);
+    if(ms < 0 || ms > (int)GOAL_TIME_MAX) {
+      panic("duration out of range. Expected 0.0s to %ss", FloatRepr(GOAL_TIME_MAX / 1000.0f).c_str());
+    }
+
+    int position = angle_to_position(angle);
+    if(!switch_mode(SERVO_MODE)) {
+      return false;
+    }
+
+    // Write the goal position and time, then turn the torque on. The servo only keeps to the time when
+    // the goal speed is 0.
+    uint8_t goal[6] = {};
+    put_u16(&goal[0], position);
+    put_u16(&goal[2], ms);
+    if(!write(ADDR_GOAL_POSITION, goal, sizeof(goal)) || !enable_if_disabled()) {
+      return false;
+    }
+
+    // The degree sign is written as its UTF-8 bytes
+    logging::info("[Servo%u] Moving to %s\xc2\xb0 in %ss\n", servo_id,
+                  FloatRepr(position_to_angle(position)).c_str(), FloatRepr(ms / 1000.0f).c_str());
+    return true;
+  }
+
+  bool SCSServo::drive_at(float speed) {
+    speed = std::clamp(speed, -1.0f, 1.0f);
+    int value = (int)(speed * PWM_MAX + (speed >= 0.0f ? 0.5f : -0.5f));
+
+    if(!switch_mode(MOTOR_MODE)) {
+      return false;
+    }
+    if(!write_drive(0, value) || !enable_if_disabled()) {
+      return false;
+    }
+
+    if(value == 0) {
+      logging::info("[Servo%u] Stop driving\n", servo_id);
+    }
+    else {
+      logging::info("[Servo%u] Driving at %s\n", servo_id, FloatRepr(speed).c_str());
+    }
+    return true;
+  }
+
+  std::optional<float> SCSServo::angle_offset() {
+    panic("SCS servos have no angle offset");
+  }
+
+  bool SCSServo::set_angle_offset(float) {
+    panic("SCS servos have no angle offset");
+  }
+
+  bool SCSServo::set_angle_limits(float lower, float upper) {
+    if(!STSServo::set_angle_limits(lower, upper)) {
+      return false;
+    }
+    int lower_pos = angle_to_position(lower);
+    int upper_pos = angle_to_position(upper);
+    position_limits[0] = std::min(lower_pos, upper_pos);
+    position_limits[1] = upper_pos;
+
+    if(servo_id != BROADCAST_ID) {
+      current_mode.reset();
+    }
+    return true;
+  }
+
+  bool SCSServo::write_goal(int position) {
+    uint8_t goal[6] = {};
+    put_u16(&goal[0], position);
+    return write(ADDR_GOAL_POSITION, goal, sizeof(goal));
+  }
+
+  bool SCSServo::write_drive(uint8_t, int value) {
+    uint8_t data[2];
+    put_u16(data, to_sign_magnitude(-value, LOAD_SIGN_BIT));
+    return write(ADDR_GOAL_TIME, data, 2);
+  }
+
+  bool SCSServo::switch_mode(uint8_t mode) {
+    if(servo_id == BROADCAST_ID || current_mode != mode) {
+      uint8_t limits[4] = {};
+      if(mode == SERVO_MODE) {
+        put_u16(&limits[0], position_limits[0]);
+        put_u16(&limits[2], position_limits[1]);
+      }
+      if(!disable() || !write_eeprom(ADDR_MIN_ANGLE_LIMIT, limits, 4)) {
+        return false;
+      }
+      if(servo_id != BROADCAST_ID) {
+        current_mode = mode;
+      }
+    }
+    return true;
+  }
+
+
+  //--------------------------------------------------
+  // SCSServoBroadcaster
+  //--------------------------------------------------
+  SCSServoBroadcaster::SCSServoBroadcaster(uart_inst_t* uart, Duplexer& duplexer, float timeout)
+    : servo(STSServo::BROADCAST_ID, uart, duplexer, timeout) {
+  }
+
+  void SCSServoBroadcaster::enable_all() {
+    servo.enable();
+  }
+
+  void SCSServoBroadcaster::disable_all() {
+    servo.disable();
+  }
+
+  void SCSServoBroadcaster::move_all_to(float angle, float duration) {
+    servo.move_to(angle, duration);
+  }
+
+  void SCSServoBroadcaster::drive_all_at(float speed) {
     servo.drive_at(speed);
   }
 

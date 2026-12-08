@@ -34,6 +34,10 @@ foreach(EXAMPLE
         serial_servo/feetech/drive_servo
         serial_servo/feetech/all_servos
         serial_servo/feetech/calibrate_servo
+        serial_servo/feetech_scs/detect_servo
+        serial_servo/feetech_scs/move_servo
+        serial_servo/feetech_scs/drive_servo
+        serial_servo/feetech_scs/all_servos
         serial_servo/herkulex/detect_servo
         serial_servo/herkulex/move_servo
         serial_servo/herkulex/drive_servo
