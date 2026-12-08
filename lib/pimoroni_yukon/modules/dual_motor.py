@@ -36,11 +36,12 @@ class DualMotorModule(YukonModule):
     SIGNATURE = signatures.DUAL_MOTOR
     PWM_FAST_PINS = (1, 2, 3, 4)
 
-    def __init__(self, frequency=DEFAULT_FREQUENCY, current_limit=DEFAULT_CURRENT_LIMIT, init_motors=True):
+    def __init__(self, frequency=DEFAULT_FREQUENCY, current_limit=DEFAULT_CURRENT_LIMIT, init_motors=True, temperature_limit=TEMPERATURE_THRESHOLD):
         super().__init__()
         self.__frequency = frequency
         self.__current_limit = current_limit
         self.__init_motors = init_motors
+        self.__temperature_limit = min(temperature_limit, self.TEMPERATURE_THRESHOLD)
 
         # An ascending order list of current limits with the pin states to achieve them
         self.__current_limit_states = OrderedDict({
@@ -158,8 +159,8 @@ class DualMotorModule(YukonModule):
             raise FaultError(self.__message_header() + "Fault detected on motor driver! Turning off output")
 
         temperature = self.read_temperature()
-        if temperature > self.TEMPERATURE_THRESHOLD:
-            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the limit of {self.TEMPERATURE_THRESHOLD}°C! Turning off output")
+        if temperature > self.__temperature_limit:
+            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the set limit of {self.__temperature_limit}°C! Turning off output")
 
         # Run some user action based on the latest readings
         if self.__monitor_action_callback is not None:

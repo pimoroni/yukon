@@ -150,7 +150,7 @@ For further ways to control stepper motors, refer to the [OkayStepper Library Re
 
 ### Onboard Sensors
 
-The Dual Motor / Bipolar Stepper module features an onboard thermistor, letting its temperature be monitored. This can be read by calling `.read_temperature()`.
+The Dual Motor / Bipolar Stepper module features an onboard thermistor, letting its temperature be monitored. This can be read by calling `.read_temperature()`. When the module is monitored, a temperature above `TEMPERATURE_THRESHOLD` turns off Yukon's output. A lower limit can be given with the `temperature_limit` parameter.
 
 Additionally, the fault state of the motor driver can be read by calling `.read_fault()`. This will be `False` during normal operation, but will switch to `True` under various conditions. For details of these conditions, check the [DRV8424P datasheet](https://www.ti.com/lit/ds/symlink/drv8424e.pdf).
 
@@ -204,7 +204,8 @@ is_module(adc1_level: int, adc2_level: int, slow1: bool, slow2: bool, slow3: boo
 # Initialisation
 DualMotorModule(frequency: float=DEFAULT_FREQUENCY,
                 current_limit: float=DEFAULT_CURRENT_LIMIT,
-                init_motors: bool=True)
+                init_motors: bool=True,
+                temperature_limit: float=TEMPERATURE_THRESHOLD)
 initialise(slot: SLOT, adc1_func: Callable, adc2_func: Callable) -> None
 reset() -> None
 

@@ -27,10 +27,11 @@ class BenchPowerModule(YukonModule):
     SIGNATURE = signatures.BENCH_POWER
     PWM_FAST_PINS = (2,)
 
-    def __init__(self, halt_on_not_pgood=False):
+    def __init__(self, halt_on_not_pgood=False, temperature_limit=TEMPERATURE_THRESHOLD):
         super().__init__()
 
         self.halt_on_not_pgood = halt_on_not_pgood
+        self.__temperature_limit = min(temperature_limit, self.TEMPERATURE_THRESHOLD)
 
         self.__last_pgood = False
 
@@ -62,7 +63,7 @@ class BenchPowerModule(YukonModule):
         self.__power_en.value(False)
 
     def is_enabled(self):
-        return self.__motors_en.value() == 1
+        return self.__power_en.value() == 1
 
     def __set_pwm(self, percent):
         self.__voltage_pwm.duty_u16(int(((2 ** 16) - 1) * percent))
@@ -101,8 +102,8 @@ class BenchPowerModule(YukonModule):
                 raise FaultError(self.__message_header() + "Power is not good! Turning off output")
 
         temperature = self.read_temperature()
-        if temperature > self.TEMPERATURE_THRESHOLD:
-            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the limit of {self.TEMPERATURE_THRESHOLD}°C! Turning off output")
+        if temperature > self.__temperature_limit:
+            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the set limit of {self.__temperature_limit}°C! Turning off output")
 
         voltage_out = self.read_voltage()
 

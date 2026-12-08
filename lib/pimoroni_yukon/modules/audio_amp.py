@@ -132,10 +132,11 @@ class AudioAmpModule(YukonModule):
 
     SIGNATURE = signatures.AUDIO_AMP
 
-    def __init__(self, i2s_id, ibuf_ms=None):
+    def __init__(self, i2s_id, ibuf_ms=None, temperature_limit=TEMPERATURE_THRESHOLD):
         super().__init__()
         self.__i2s_id = i2s_id
         self.__ibuf_ms = ibuf_ms
+        self.__temperature_limit = min(temperature_limit, self.TEMPERATURE_THRESHOLD)
         self.player = None
 
     def initialise(self, slot, adc1_func, adc2_func):
@@ -263,8 +264,8 @@ class AudioAmpModule(YukonModule):
 
     def monitor(self):
         temperature = self.read_temperature()
-        if temperature > self.TEMPERATURE_THRESHOLD:
-            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the limit of {self.TEMPERATURE_THRESHOLD}°C! Turning off output")
+        if temperature > self.__temperature_limit:
+            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the set limit of {self.__temperature_limit}°C! Turning off output")
 
         # Run some user action based on the latest readings
         if self.__monitor_action_callback is not None:

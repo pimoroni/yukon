@@ -149,9 +149,9 @@ This makes the `.encoder` variable inaccessible, and instead makes an `.encoder_
 
 ### Onboard Sensors
 
-The Big Motor + Encoder module's motor driver features a current output, letting its draw be monitored. This can be read by calling `.read_current()`.
+The Big Motor + Encoder module's motor driver features a current output, letting its draw be monitored. This can be read by calling `.read_current()`. When the module is monitored, a current above `CURRENT_THRESHOLD` turns off Yukon's output. A lower limit can be given with the `current_limit` parameter.
 
-There is also an onboard thermistor, letting its temperature be monitored. This can be read by calling `.read_temperature()`.
+There is also an onboard thermistor, letting its temperature be monitored. This can be read by calling `.read_temperature()`. When the module is monitored, a temperature above `TEMPERATURE_THRESHOLD` turns off Yukon's output. A lower limit can be given with the `temperature_limit` parameter.
 
 Additionally, the fault state of the motor driver can be read by calling `.read_fault()`. This will be `False` during normal operation, but will switch to `True` under various conditions. For details of these conditions, check the [DRV8706H datasheet](https://www.ti.com/lit/ds/symlink/drv8706-q1.pdf).
 
@@ -202,7 +202,9 @@ BigMotorModule(frequency: float=DEFAULT_FREQUENCY,
                encoder_sm: int=0,
                counts_per_rev: float=DEFAULT_COUNTS_PER_REV,
                init_motor: bool=True,
-               init_encoder: bool=True)
+               init_encoder: bool=True,
+               current_limit: float=CURRENT_THRESHOLD,
+               temperature_limit: float=TEMPERATURE_THRESHOLD)
 initialise(slot: SLOT, adc1_func: Callable, adc2_func: Callable) -> None
 reset() -> None
 

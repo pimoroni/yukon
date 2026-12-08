@@ -26,7 +26,8 @@ class BigMotorModule(YukonModule):
 
     def __init__(self, frequency=DEFAULT_FREQUENCY,
                  encoder_pio=0, encoder_sm=0, counts_per_rev=DEFAULT_COUNTS_PER_REV,
-                 init_motor=True, init_encoder=True):
+                 init_motor=True, init_encoder=True,
+                 current_limit=CURRENT_THRESHOLD, temperature_limit=TEMPERATURE_THRESHOLD):
         super().__init__()
 
         if init_encoder:
@@ -43,6 +44,9 @@ class BigMotorModule(YukonModule):
 
         self.__init_motor = init_motor
         self.__init_encoder = init_encoder
+
+        self.__current_limit = min(current_limit, self.CURRENT_THRESHOLD)
+        self.__temperature_limit = min(temperature_limit, self.TEMPERATURE_THRESHOLD)
 
     def peripherals(self, slot):
         return super().peripherals(slot) if self.__init_motor else set()
@@ -111,12 +115,12 @@ class BigMotorModule(YukonModule):
             raise FaultError(self.__message_header() + "Fault detected on motor driver! Turning off output")
 
         current = self.read_current()
-        if abs(current) > self.CURRENT_THRESHOLD:
-            raise OverCurrentError(self.__message_header() + f"Current of {current}A exceeded the limit of {self.CURRENT_THRESHOLD}A! Turning off output")
+        if abs(current) > self.__current_limit:
+            raise OverCurrentError(self.__message_header() + f"Current of {current}A exceeded the set limit of {self.__current_limit}A! Turning off output")
 
         temperature = self.read_temperature()
-        if temperature > self.TEMPERATURE_THRESHOLD:
-            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the limit of {self.TEMPERATURE_THRESHOLD}°C! Turning off output")
+        if temperature > self.__temperature_limit:
+            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the set limit of {self.__temperature_limit}°C! Turning off output")
 
         # Run some user action based on the latest readings
         if self.__monitor_action_callback is not None:

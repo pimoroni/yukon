@@ -23,10 +23,11 @@ class QuadServoRegModule(YukonModule):
     SIGNATURE = signatures.QUAD_SERVO_REG
     PWM_FAST_PINS = (1, 2, 3, 4)
 
-    def __init__(self, init_servos=True, halt_on_not_pgood=False):
+    def __init__(self, init_servos=True, halt_on_not_pgood=False, temperature_limit=TEMPERATURE_THRESHOLD):
         super().__init__()
         self.__init_servos = init_servos
         self.halt_on_not_pgood = halt_on_not_pgood
+        self.__temperature_limit = min(temperature_limit, self.TEMPERATURE_THRESHOLD)
 
         self.__last_pgood = False
 
@@ -94,8 +95,8 @@ class QuadServoRegModule(YukonModule):
     def read_power_good(self):
         return self.__power_good.value() == 1
 
-    def read_temperature(self):
-        return self.__read_adc2_as_temp()
+    def read_temperature(self, samples=1):
+        return self.__read_adc2_as_temp(samples)
 
     def monitor(self):
         pgood = self.read_power_good()
@@ -104,8 +105,8 @@ class QuadServoRegModule(YukonModule):
                 raise FaultError(self.__message_header() + "Power is not good! Turning off output")
 
         temperature = self.read_temperature()
-        if temperature > self.TEMPERATURE_THRESHOLD:
-            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the limit of {self.TEMPERATURE_THRESHOLD}°C! Turning off output")
+        if temperature > self.__temperature_limit:
+            raise OverTemperatureError(self.__message_header() + f"Temperature of {temperature}°C exceeded the set limit of {self.__temperature_limit}°C! Turning off output")
 
         if logging.level >= logging.LOG_WARN:
             if self.__last_pgood is True and pgood is not True:
