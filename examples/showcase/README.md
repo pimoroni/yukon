@@ -5,6 +5,7 @@ This folder contains a collection of *Showcase* examples, that bring together co
 - [RC Rover](#rc-rover)
 - [Spider Tank](#spider-tank)
 - [CNC Plotter](#cnc-plotter)
+- [Media Controller](#media-controller)
 
 
 ## RC Rover
@@ -44,3 +45,14 @@ A showcase of Yukon as a 3-axis CNC pen plotter. It uses four Dual Motor modules
 The program first homes the 3 axes of the machine to give an origin from which to plot from. Then after pressing 'A' it executes commands from a .gcode file loaded onto Yukon.
 
 Only a subset of G-Code is supported, sufficient for performing linear moves of the machine, and raising and lowering its pen.
+
+
+## Media Controller
+
+[media_controller/main.py](media_controller/main.py)
+
+A showcase of Yukon as a USB media controller for a computer. It uses up to six Mechanical Key + RGB and Potentiometer + RGB modules, in whichever slots they are in.
+
+Each key sends a media control, such as play/pause or next track, and lights its LED brightly while held. The first potentiometer sets the volume, and shows its position on its LED.
+
+The volume is brought to match the potentiometer when the computer connects, and again whenever the potentiometer reaches either end of its travel.
