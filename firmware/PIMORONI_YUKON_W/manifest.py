@@ -4,6 +4,10 @@ freeze("$(BOARD_DIR)/../frozen/")
 
 require("sdcard")
 
+# USB HID devices
+require("usb-device-hid")
+require("usb-device-keyboard")
+
 require("bundle-networking")
 
 # Bluetooth

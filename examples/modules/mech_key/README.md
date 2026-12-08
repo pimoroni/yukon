@@ -6,6 +6,7 @@ These are the micropython examples for the [Mechanical Key + RGB Module for Yuko
   - [Rainbow Key](#rainbow-key)
   - [Multiple Keys](#multiple-keys)
   - [All Keys](#all-keys)
+  - [USB Keyboard](#usb-keyboard)
 
 
 ## Examples
@@ -29,3 +30,12 @@ Each key lights its own LED in a different colour.
 
 Toggle the LEDs of up to 6 Mechanical Key + RGB Modules connected to Slots, using a PWMCluster.
 Each key lights its own LED in a different colour.
+
+
+### USB Keyboard
+[usb_keyboard.py](usb_keyboard.py)
+
+Turn a set of Mechanical Key + RGB Modules connected to Slots into a USB keyboard.
+Each key sends its own key combination to the computer, and brightens its LED while held.
+
+This uses the usb-device-keyboard package, which Yukon's firmware includes.
