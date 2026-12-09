@@ -1,0 +1,36 @@
+diff --git a/extmod/vfs_blockdev.c b/extmod/vfs_blockdev.c
+--- a/extmod/vfs_blockdev.c
++++ b/extmod/vfs_blockdev.c
+@@ -58,6 +58,18 @@
+     args[3] = MP_OBJ_FROM_PTR(&ar);
+     args[4] = MP_OBJ_NEW_SMALL_INT(block_off); // ignored for n_args == 2
+-    mp_obj_t ret = mp_call_method_n_kw(n_args, 0, args);
++    mp_obj_t ret;
++    nlr_buf_t nlr;
++    if (nlr_push(&nlr) == 0) {
++        ret = mp_call_method_n_kw(n_args, 0, args);
++        nlr_pop();
++    } else {
++        // Return an OSError raised by the block device as an error code, so the filesystem can
++        // finish the operation and keep its state consistent. Anything else is raised again.
++        if (!mp_obj_exception_match(MP_OBJ_FROM_PTR(nlr.ret_val), MP_OBJ_FROM_PTR(&mp_type_OSError))) {
++            nlr_jump(nlr.ret_val);
++        }
++        return -MP_EIO;
++    }
+
+     if (ret == mp_const_none) {
+         return 0;
+diff --git a/extmod/vfs_fat_file.c b/extmod/vfs_fat_file.c
+--- a/extmod/vfs_fat_file.c
++++ b/extmod/vfs_fat_file.c
+@@ -131,6 +131,9 @@
+         // if fs==NULL then the file is closed and in that case this method is a no-op
+         if (self->fp.obj.fs != NULL) {
+             FRESULT res = f_close(&self->fp);
++            // Mark the file closed even if saving its data failed. Otherwise the finaliser retries
++            // the close later, through a filesystem that may since have been unmounted.
++            self->fp.obj.fs = NULL;
+             if (res != FR_OK) {
+                 *errcode = fresult_to_errno_table[res];
+                 return MP_STREAM_ERROR;
