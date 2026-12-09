@@ -78,7 +78,7 @@ The card can be unmounted by calling `.umount()`. It is also unmounted when the 
 
 Cards need to be formatted as FAT or FAT32.
 
-Files on a card are read more slowly than those on Yukon itself, at around 550KB per second, which is enough to play 44.1kHz stereo WAV files from a card.
+Files on a card are read more slowly than those on Yukon itself, at over 600KB per second when read 4KB at a time. The WAV player reads 1KB at a time, at over 300KB per second, which is enough to play 44.1kHz stereo WAV files from a card.
 
 
 ### Using More Than One Module
