@@ -1,6 +1,6 @@
 # Micro SD Card Module - Library Reference <!-- omit in toc -->
 
-This is the library reference for the [Micro SD Card Module for Yukon](https://pimoroni.com/yukon).
+This is the library reference for the [Micro SD Card Module for Yukon](https://shop.pimoroni.com/products/micro-sd-card-module-for-yukon).
 
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)

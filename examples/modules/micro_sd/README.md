@@ -1,6 +1,6 @@
 # Micro SD Card Module - Micropython Examples <!-- omit in toc -->
 
-These are the micropython examples for the [Micro SD Card Module for Yukon](https://pimoroni.com/yukon).
+These are the micropython examples for the [Micro SD Card Module for Yukon](https://shop.pimoroni.com/products/micro-sd-card-module-for-yukon).
 
 - [Examples](#examples)
   - [Read Directory](#read-directory)

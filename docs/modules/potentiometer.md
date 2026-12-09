@@ -1,6 +1,6 @@
 # Potentiometer + RGB Module - Library Reference <!-- omit in toc -->
 
-This is the library reference for the [Potentiometer + RGB Module for Yukon](https://pimoroni.com/yukon).
+This is the library reference for the [Potentiometer + RGB Module for Yukon](https://shop.pimoroni.com/products/potentiometer-rgb-module-for-yukon).
 
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)
