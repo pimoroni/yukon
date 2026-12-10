@@ -1,6 +1,6 @@
 # Potentiometer + RGB Module - Micropython Examples <!-- omit in toc -->
 
-These are the micropython examples for the [Potentiometer + RGB Module for Yukon](https://pimoroni.com/yukon).
+These are the micropython examples for the [Potentiometer + RGB Module for Yukon](https://shop.pimoroni.com/products/potentiometer-rgb-module-for-yukon).
 
 - [Examples](#examples)
   - [Rainbow Pot](#rainbow-pot)

@@ -1,6 +1,6 @@
 # Mechanical Key + RGB Module - Micropython Examples <!-- omit in toc -->
 
-These are the micropython examples for the [Mechanical Key + RGB Module for Yukon](https://pimoroni.com/yukon).
+These are the micropython examples for the [Mechanical Key + RGB Module for Yukon](https://shop.pimoroni.com/products/mechanical-key-rgb-module-for-yukon).
 
 - [Examples](#examples)
   - [Rainbow Key](#rainbow-key)
