@@ -1,5 +1,7 @@
 # Mechanical Key + RGB Module - Library Reference <!-- omit in toc -->
 
+<img src="https://shop.pimoroni.com/cdn/shop/files/mechanical-key-rgb.jpg?v=1796912372&width=1000" width="500">
+
 This is the library reference for the [Mechanical Key + RGB Module for Yukon](https://shop.pimoroni.com/products/mechanical-key-rgb-module-for-yukon).
 
 - [Getting Started](#getting-started)
