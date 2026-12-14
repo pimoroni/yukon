@@ -16,12 +16,12 @@ Press "Boot/User" to exit the program.
 
 # Constants
 KEYS = (                                    # The keys each module sends, in slot order
+    (KeyCode.LEFT_CTRL, KeyCode.X),         # Cut
     (KeyCode.LEFT_CTRL, KeyCode.C),         # Copy
     (KeyCode.LEFT_CTRL, KeyCode.V),         # Paste
     (KeyCode.LEFT_CTRL, KeyCode.Z),         # Undo
     (KeyCode.LEFT_CTRL, KeyCode.Y),         # Redo
     (KeyCode.LEFT_CTRL, KeyCode.S),         # Save
-    (KeyCode.ENTER,),
 )
 BRIGHTNESS = 1.0                            # The brightness of a key's LED while held, from 0.0 to 1.0
 IDLE_BRIGHTNESS = 0.1                       # The brightness of a key's LED while released, from 0.0 to 1.0

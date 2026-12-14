@@ -1,6 +1,8 @@
 # Micro SD Card Module - Library Reference <!-- omit in toc -->
 
-This is the library reference for the [Micro SD Card Module for Yukon](https://pimoroni.com/yukon).
+<img src="https://shop.pimoroni.com/cdn/shop/files/micro-sd-card.jpg?width=1000" width="500">
+
+This is the library reference for the [Micro SD Card Module for Yukon](https://shop.pimoroni.com/products/micro-sd-card-module-for-yukon).
 
 - [Getting Started](#getting-started)
 - [Initialising the Module](#initialising-the-module)
@@ -78,7 +80,7 @@ The card can be unmounted by calling `.umount()`. It is also unmounted when the 
 
 Cards need to be formatted as FAT or FAT32.
 
-Files on a card are read more slowly than those on Yukon itself, at around 550KB per second, which is enough to play 44.1kHz stereo WAV files from a card.
+Files on a card are read more slowly than those on Yukon itself, at over 600KB per second when read 4KB at a time. The WAV player reads 1KB at a time, at over 300KB per second, which is enough to play 44.1kHz stereo WAV files from a card.
 
 
 ### Using More Than One Module

@@ -17,10 +17,9 @@ module = MicroSDModule()    # Create a MicroSDModule object
 
 # Function to print the contents of a folder, and of every folder within it
 def print_directory(path, tabs=0):
-    for name in os.listdir(path):
-        stats = os.stat(path + "/" + name)
-        filesize = stats[6]
-        is_folder = stats[0] & 0x4000
+    # Read each entry's name, type and size in one go, as calling os.stat() on every file is slow in large folders
+    for name, entry_type, _, filesize in os.ilistdir(path):
+        is_folder = entry_type & 0x4000
 
         if is_folder:
             size = ""
