@@ -1,5 +1,7 @@
 # Micro SD Card Module - Micropython Examples <!-- omit in toc -->
 
+<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-32.jpg?width=1000" width="500">
+
 These are the micropython examples for the [Micro SD Card Module for Yukon](https://shop.pimoroni.com/products/micro-sd-card-module-for-yukon).
 
 - [Examples](#examples)

@@ -1,5 +1,7 @@
 # Potentiometer + RGB Module - Micropython Examples <!-- omit in toc -->
 
+<img src="https://shop.pimoroni.com/cdn/shop/files/yukon-31.jpg?width=1000" width="500">
+
 These are the micropython examples for the [Potentiometer + RGB Module for Yukon](https://shop.pimoroni.com/products/potentiometer-rgb-module-for-yukon).
 
 - [Examples](#examples)
