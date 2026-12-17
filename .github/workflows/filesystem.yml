@@ -1,0 +1,65 @@
+name: Zip Files
+
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    name: Zip Libraries and Examples
+    runs-on: ubuntu-24.04
+
+    env:
+      # A release's files carry its tag, such as pimoroni-yukon-v1.1.0-libraries-only.zip
+      RELEASE_FILE: pimoroni-yukon-${{github.event.release.tag_name || github.sha}}
+      LIBS_DIR: "yukon/lib_temp"
+      EX_DIR: "yukon/ex_temp"
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        path: yukon
+
+    # The libraries zip holds the board's filesystem root, so main.py sits beside lib
+    - name: "Assemble lib content"
+      shell: bash
+      run: |
+        mkdir -p ${{env.LIBS_DIR}}
+        cp -v yukon/main.py ${{env.LIBS_DIR}}
+        cp -v -r yukon/lib ${{env.LIBS_DIR}}
+
+    - name: "Assemble example content"
+      shell: bash
+      run: |
+        mkdir -p ${{env.EX_DIR}}
+        cp -v -r yukon/examples/. ${{env.EX_DIR}}
+
+    - name: Libs .zip artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{env.RELEASE_FILE}}-libraries-only
+        path: ${{env.LIBS_DIR}}
+
+    - name: Examples .zip artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{env.RELEASE_FILE}}-examples-only
+        path: ${{env.EX_DIR}}
+
+    # A release takes files, so each folder is zipped first, its contents at the zip's top level
+    - name: "Release: Zip the libraries and examples"
+      if: github.event_name == 'release'
+      shell: bash
+      run: |
+        (cd ${{env.LIBS_DIR}} && zip -r "$GITHUB_WORKSPACE/${{env.RELEASE_FILE}}-libraries-only.zip" .)
+        (cd ${{env.EX_DIR}} && zip -r "$GITHUB_WORKSPACE/${{env.RELEASE_FILE}}-examples-only.zip" .)
+
+    - name: "Release: Upload the libraries and examples .zip"
+      if: github.event_name == 'release'
+      uses: softprops/action-gh-release@v3
+      with:
+        files: |
+          ${{env.RELEASE_FILE}}-libraries-only.zip
+          ${{env.RELEASE_FILE}}-examples-only.zip

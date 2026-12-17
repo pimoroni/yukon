@@ -32,7 +32,7 @@ Yukon keeps its own protections running throughout. It monitors its voltages, cu
 
 ### Installing the Firmware
 
-The Yukon Control firmware is `yukon_control.uf2`, built with the [Yukon C++ Library](/cpp/README.md). Install it as you would any Yukon firmware: hold the BOOT/USER button while connecting Yukon to your computer, then copy `yukon_control.uf2` to the drive that appears.
+The Yukon Control firmware is built with the [Yukon C++ Library](/cpp/README.md), and each of [Yukon's releases](https://github.com/pimoroni/yukon/releases) has it as a file ending in `-yukon-control.uf2`. Install it as you would any Yukon firmware: hold the BOOT/USER button while connecting Yukon to your computer, then copy the file to the drive that appears.
 
 To return to MicroPython, put Yukon back into bootloader mode the same way and copy a MicroPython firmware to it. The Yukon Control firmware never uses more flash than MicroPython's firmware does, so files you saved under MicroPython, and anything in its `/rom` partition, are still there afterwards, provided you copy the MicroPython firmware without `with-filesystem` in its name. That version replaces the files with a fresh copy of the library.
 
