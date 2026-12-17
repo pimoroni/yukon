@@ -3,6 +3,8 @@ name: C++ Library
 on:
   push:
   pull_request:
+  release:
+    types: [published]
 
 env:
   # The first Pico SDK release with a pimoroni_yukon board header, and the one MicroPython pins
@@ -83,3 +85,15 @@ jobs:
       with:
         name: yukon_control
         path: build/control/yukon_control.uf2
+
+    # A release's firmware carries its tag, such as pimoroni-yukon-v1.1.0-yukon-control.uf2
+    - name: "Release: Name the Yukon Control Firmware"
+      if: github.event_name == 'release'
+      shell: bash
+      run: cp build/control/yukon_control.uf2 pimoroni-yukon-${{github.event.release.tag_name}}-yukon-control.uf2
+
+    - name: "Release: Upload the Yukon Control Firmware"
+      if: github.event_name == 'release'
+      uses: softprops/action-gh-release@v3
+      with:
+        files: pimoroni-yukon-${{github.event.release.tag_name}}-yukon-control.uf2
